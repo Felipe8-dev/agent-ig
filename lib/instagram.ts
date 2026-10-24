@@ -67,17 +67,22 @@ export async function getProfile(accessToken: string) {
 
 // Instagram's CDN links are signed and expire after a few days, so fetch a fresh one every few hours.
 export async function getProfilePicture(encryptedToken: string): Promise<string | null> {
-  "use cache";
-  cacheLife("hours");
   try {
-    const { profile_picture_url } = await igFetch<{ profile_picture_url?: string }>(
-      `${GRAPH}/me?fields=profile_picture_url&access_token=${encodeURIComponent(decrypt(encryptedToken))}`,
-    );
-    return profile_picture_url ?? null;
+    return await cachedProfilePicture(encryptedToken);
   } catch (err) {
+    // Errors are thrown out of the cached scope so a temporary failure isn't cached for hours.
     console.error("[instagram] profile picture failed", err);
     return null;
   }
+}
+
+async function cachedProfilePicture(encryptedToken: string) {
+  "use cache";
+  cacheLife("hours");
+  const { profile_picture_url } = await igFetch<{ profile_picture_url?: string }>(
+    `${GRAPH}/me?fields=profile_picture_url&access_token=${encodeURIComponent(decrypt(encryptedToken))}`,
+  );
+  return profile_picture_url ?? null;
 }
 
 export async function subscribeToMessages(accessToken: string) {
