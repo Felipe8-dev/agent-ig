@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusPill, card } from "@/components/ui";
+import { isPaused } from "@/lib/conversations";
 import { requireUser } from "@/lib/supabase/server";
 import { deleteBot, deleteDocument } from "../../actions";
 import { BotForm } from "./bot-form";
@@ -23,7 +24,7 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
     supabase.from("documents").select("id, filename, created_at").eq("bot_id", id).order("created_at"),
     supabase
       .from("conversations")
-      .select("id, ig_sender_id, last_message_at")
+      .select("id, ig_sender_id, last_message_at, paused_until")
       .eq("bot_id", id)
       .order("last_message_at", { ascending: false })
       .limit(50),
@@ -91,7 +92,12 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
                         </span>
                         Cliente {c.ig_sender_id.slice(-6)}
                       </span>
-                      <span className="text-xs text-muted">{new Date(c.last_message_at).toLocaleString("es")}</span>
+                      <span className="flex items-center gap-2 text-xs text-muted">
+                        {isPaused(c.paused_until) && (
+                          <span className="rounded-full bg-raised px-2 py-0.5 text-zinc-300">Respondiendo tú</span>
+                        )}
+                        {new Date(c.last_message_at).toLocaleString("es")}
+                      </span>
                     </Link>
                   </li>
                 ))}

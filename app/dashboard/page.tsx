@@ -20,7 +20,7 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
   const { supabase, user } = await requireUser();
 
   const [{ data: accounts }, { data: bots }, { count: conversationCount }] = await Promise.all([
-    supabase.from("ig_accounts").select("id, username").order("created_at"),
+    supabase.from("ig_accounts").select("id, username, needs_reconnect").order("created_at"),
     supabase.from("bots").select("id, name, active, provider, model, ig_account_id").order("created_at"),
     supabase.from("conversations").select("id", { count: "exact", head: true }),
   ]);
@@ -60,6 +60,42 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
           <span>Crea una contraseña para entrar la próxima vez sin esperar un correo.</span>
           <span className="font-medium text-lime">Crear ahora →</span>
         </Link>
+      )}
+
+      {activeCount === 0 && (
+        <Link
+          href="/dashboard/empezar"
+          className="group flex flex-col justify-between gap-4 rounded-2xl bg-lime p-6 text-ink sm:flex-row sm:items-center"
+        >
+          <span className="flex flex-col gap-1">
+            <span className="text-lg font-semibold">
+              {accounts?.length ? "Termina de configurar tu bot" : "Configura tu bot en 4 pasos"}
+            </span>
+            <span className="text-sm text-ink/70">
+              Conecta Instagram, cuéntale de tu negocio, pruébalo y actívalo. Toma unos 5 minutos.
+            </span>
+          </span>
+          <span className="shrink-0 rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-lime transition group-hover:bg-zinc-800">
+            {accounts?.length ? "Continuar →" : "Empezar →"}
+          </span>
+        </Link>
+      )}
+
+      {accounts?.some((a) => a.needs_reconnect) && (
+        <a
+          href="/api/instagram/connect"
+          className="flex flex-col justify-between gap-2 rounded-xl border border-red-900/60 bg-red-950/40 px-4 py-3 text-sm text-red-300 sm:flex-row sm:items-center"
+        >
+          <span>
+            Instagram desconectó{" "}
+            {accounts
+              .filter((a) => a.needs_reconnect)
+              .map((a) => `@${a.username}`)
+              .join(", ")}
+            . Tu bot no puede responder hasta que la vuelvas a conectar.
+          </span>
+          <span className="font-medium text-white">Reconectar →</span>
+        </a>
       )}
 
       <section className="grid gap-4 sm:grid-cols-3">
@@ -107,9 +143,9 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
                 <p className="font-semibold">Aún no tienes bots</p>
                 <p className="text-sm text-muted">Crea el primero; te guiamos con ejemplos para configurarlo.</p>
               </div>
-              <form action={createBot}>
-                <button className={btnPrimary}>Crear mi primer bot</button>
-              </form>
+              <Link href="/dashboard/empezar" className={btnPrimary}>
+                Crear mi primer bot
+              </Link>
             </div>
           )}
         </section>
@@ -132,9 +168,15 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
                         >
                           @{a.username}
                         </a>
-                        <span className="flex items-center gap-1.5 text-xs text-lime">
-                          <span className="size-1.5 rounded-full bg-lime" /> Conectada
-                        </span>
+                        {a.needs_reconnect ? (
+                          <a href="/api/instagram/connect" className="flex items-center gap-1.5 text-xs text-red-400 hover:underline">
+                            <span className="size-1.5 rounded-full bg-red-400" /> Reconectar
+                          </a>
+                        ) : (
+                          <span className="flex items-center gap-1.5 text-xs text-lime">
+                            <span className="size-1.5 rounded-full bg-lime" /> Conectada
+                          </span>
+                        )}
                       </div>
                       <form action={disconnectInstagram.bind(null, a.id)}>
                         <button className="text-xs text-zinc-500 hover:text-red-400">Desconectar</button>

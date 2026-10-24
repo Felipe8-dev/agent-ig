@@ -45,10 +45,19 @@ export async function GET(request: Request) {
         username: profile.username,
         access_token: encrypt(accessToken),
         token_expires_at: expiresAt.toISOString(),
+        needs_reconnect: false,
       },
       { onConflict: "ig_user_id" },
     );
     if (error) throw error;
+
+    // First-time users continue the guided setup; everyone else goes back to the panel.
+    const { count } = await db
+      .from("bots")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("active", true);
+    if (!count) return NextResponse.redirect(new URL("/dashboard/empezar?paso=2", request.url));
     return back(request, "connected");
   } catch (err) {
     console.error("[oauth] instagram connect failed", err);

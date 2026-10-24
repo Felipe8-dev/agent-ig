@@ -1,14 +1,10 @@
 import { after } from "next/server";
 import type { ModelMessage } from "ai";
 import { generateReply } from "@/lib/agent";
-import { decrypt, encrypt } from "@/lib/crypto";
-import {
-  messagingEvents,
-  refreshToken,
-  sendMessage,
-  verifySignature,
-  type WebhookPayload,
-} from "@/lib/instagram";
+import { isPaused } from "@/lib/conversations";
+import { decrypt } from "@/lib/crypto";
+import { ensureFreshToken, flagIfTokenInvalid } from "@/lib/ig-accounts";
+import { messagingEvents, sendMessage, verifySignature, type WebhookPayload } from "@/lib/instagram";
 import { isProvider } from "@/lib/providers";
 import { isReplyLength } from "@/lib/reply-length";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,7 +12,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const maxDuration = 60;
 
 const HISTORY_LIMIT = 20;
-const REFRESH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+// After the owner replies by hand, the bot stays quiet in that chat for this long.
+const TAKEOVER_MS = 12 * 60 * 60 * 1000;
+// Our own replies come back as echoes too; one matching a recent bot message is ours, not the owner's.
+const ECHO_MATCH_WINDOW_MS = 5 * 60 * 1000;
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -51,9 +50,13 @@ async function processPayload(payload: WebhookPayload) {
   for (const entry of payload.entry ?? []) {
     for (const event of messagingEvents(entry)) {
       const msg = event.message;
-      if (!msg?.text || msg.is_echo || msg.is_deleted || event.sender.id === entry.id) continue;
+      if (!msg || msg.is_deleted) continue;
       try {
-        await handleMessage(entry.id, event.sender.id, msg.mid, msg.text);
+        if (msg.is_echo || event.sender.id === entry.id) {
+          await handleOwnerEcho(entry.id, event.recipient.id, msg.mid, msg.text ?? "[adjunto]");
+        } else if (msg.text) {
+          await handleMessage(entry.id, event.sender.id, msg.mid, msg.text);
+        }
       } catch (err) {
         console.error("[webhook] failed to handle message", msg.mid, err);
       }
@@ -61,9 +64,7 @@ async function processPayload(payload: WebhookPayload) {
   }
 }
 
-async function handleMessage(igUserId: string, senderId: string, mid: string, text: string) {
-  const db = createAdminClient();
-
+async function findActiveBot(db: ReturnType<typeof createAdminClient>, igUserId: string) {
   const { data: account } = await db
     .from("ig_accounts")
     .select("id, access_token, token_expires_at")
@@ -78,16 +79,70 @@ async function handleMessage(igUserId: string, senderId: string, mid: string, te
     .eq("active", true)
     .maybeSingle();
   if (!bot || !isProvider(bot.provider)) return console.warn("[webhook] no active bot for account", account.id);
+  return { account, bot: { ...bot, provider: bot.provider } };
+}
 
-  const { data: conversation, error: convError } = await db
+async function upsertConversation(db: ReturnType<typeof createAdminClient>, botId: string, customerId: string) {
+  const { data, error } = await db
     .from("conversations")
     .upsert(
-      { bot_id: bot.id, ig_sender_id: senderId, last_message_at: new Date().toISOString() },
+      { bot_id: botId, ig_sender_id: customerId, last_message_at: new Date().toISOString() },
       { onConflict: "bot_id,ig_sender_id" },
     )
-    .select("id")
+    .select("id, paused_until")
     .single();
-  if (convError) throw convError;
+  if (error) throw error;
+  return data;
+}
+
+// A message the business account sent: either our own reply echoing back, or the owner answering by hand.
+async function handleOwnerEcho(igUserId: string, customerId: string, mid: string, text: string) {
+  const db = createAdminClient();
+  const found = await findActiveBot(db, igUserId);
+  if (!found) return;
+
+  const { data: existing } = await db
+    .from("conversations")
+    .select("id")
+    .eq("bot_id", found.bot.id)
+    .eq("ig_sender_id", customerId)
+    .maybeSingle();
+  if (existing) {
+    const { data: recent } = await db
+      .from("messages")
+      .select("content, ig_message_id, created_at")
+      .eq("conversation_id", existing.id)
+      .eq("role", "assistant")
+      .eq("from_owner", false)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    const cutoff = Date.now() - ECHO_MATCH_WINDOW_MS;
+    const ours = recent?.some(
+      (m) => m.ig_message_id === mid || (m.content === text && new Date(m.created_at).getTime() > cutoff),
+    );
+    if (ours) return;
+  }
+
+  const conversation = await upsertConversation(db, found.bot.id, customerId);
+  const { error } = await db
+    .from("messages")
+    .insert({ conversation_id: conversation.id, role: "assistant", content: text, ig_message_id: mid, from_owner: true });
+  if (error?.code === "23505") return;
+  if (error) throw error;
+  await db
+    .from("conversations")
+    .update({ paused_until: new Date(Date.now() + TAKEOVER_MS).toISOString() })
+    .eq("id", conversation.id);
+  console.log("[webhook] owner replied, bot paused", { conversation: conversation.id });
+}
+
+async function handleMessage(igUserId: string, senderId: string, mid: string, text: string) {
+  const db = createAdminClient();
+  const found = await findActiveBot(db, igUserId);
+  if (!found) return;
+  const { account, bot } = found;
+
+  const conversation = await upsertConversation(db, bot.id, senderId);
 
   // The unique ig_message_id makes Meta's webhook retries a no-op.
   const { error: insertError } = await db
@@ -95,6 +150,10 @@ async function handleMessage(igUserId: string, senderId: string, mid: string, te
     .insert({ conversation_id: conversation.id, role: "user", content: text, ig_message_id: mid });
   if (insertError?.code === "23505") return;
   if (insertError) throw insertError;
+
+  if (isPaused(conversation.paused_until)) {
+    return console.log("[webhook] conversation paused, owner is handling it", { conversation: conversation.id });
+  }
 
   const [{ data: recent }, { data: documents }] = await Promise.all([
     db
@@ -123,28 +182,22 @@ async function handleMessage(igUserId: string, senderId: string, mid: string, te
   );
   if (!reply) return;
 
-  const accessToken = await ensureFreshToken(db, account);
-  await sendMessage(accessToken, senderId, reply);
-  await db.from("messages").insert({ conversation_id: conversation.id, role: "assistant", content: reply });
-  console.log("[webhook] replied", { conversation: conversation.id });
-}
-
-async function ensureFreshToken(
-  db: ReturnType<typeof createAdminClient>,
-  account: { id: string; access_token: string; token_expires_at: string },
-) {
-  const token = decrypt(account.access_token);
-  if (new Date(account.token_expires_at).getTime() - Date.now() > REFRESH_WINDOW_MS) return token;
+  // Stored before sending so the echo Instagram sends back is recognised as ours, not the owner's.
+  const { data: saved, error: saveError } = await db
+    .from("messages")
+    .insert({ conversation_id: conversation.id, role: "assistant", content: reply })
+    .select("id")
+    .single();
+  if (saveError) throw saveError;
 
   try {
-    const fresh = await refreshToken(token);
-    await db
-      .from("ig_accounts")
-      .update({ access_token: encrypt(fresh.accessToken), token_expires_at: fresh.expiresAt.toISOString() })
-      .eq("id", account.id);
-    return fresh.accessToken;
+    const accessToken = await ensureFreshToken(db, account);
+    const { message_id } = await sendMessage(accessToken, senderId, reply);
+    if (message_id) await db.from("messages").update({ ig_message_id: message_id }).eq("id", saved.id);
   } catch (err) {
-    console.error("[webhook] token refresh failed", account.id, err);
-    return token;
+    await db.from("messages").delete().eq("id", saved.id);
+    await flagIfTokenInvalid(db, account.id, err);
+    throw err;
   }
+  console.log("[webhook] replied", { conversation: conversation.id });
 }

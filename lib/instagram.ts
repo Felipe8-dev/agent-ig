@@ -20,11 +20,27 @@ export function authorizeUrl(state: string) {
   return url.toString();
 }
 
+export class IgApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: number | undefined,
+    body: unknown,
+  ) {
+    super(`Instagram API ${status}: ${JSON.stringify(body)}`);
+  }
+
+  // 190 = token expired, revoked, or the user removed the app; only reconnecting fixes it.
+  get tokenInvalid() {
+    return this.code === 190;
+  }
+}
+
 async function igFetch<T>(input: string, init?: RequestInit): Promise<T> {
   const res = await fetch(input, init);
   const body = await res.json();
   if (!res.ok || body.error) {
-    throw new Error(`Instagram API ${res.status}: ${JSON.stringify(body.error ?? body)}`);
+    const error = body.error ?? body;
+    throw new IgApiError(res.status, error?.code, error);
   }
   return body as T;
 }
@@ -93,7 +109,7 @@ export async function subscribeToMessages(accessToken: string) {
 }
 
 export async function sendMessage(accessToken: string, recipientId: string, text: string) {
-  await igFetch(`${GRAPH}/me/messages`, {
+  return igFetch<{ message_id?: string }>(`${GRAPH}/me/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     body: JSON.stringify({ recipient: { id: recipientId }, message: { text } }),
@@ -116,7 +132,7 @@ export type MessagingEvent = {
   sender: { id: string };
   recipient: { id: string };
   timestamp: number;
-  message?: { mid: string; text?: string; is_echo?: boolean; is_deleted?: boolean };
+  message?: { mid: string; text?: string; is_echo?: boolean; is_deleted?: boolean; attachments?: unknown[] };
 };
 
 // Real DMs arrive in `messaging`; dashboard "Test" deliveries use `changes` with field "messages".

@@ -191,3 +191,70 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+const businessSchema = z.object({
+  account_id: z.string().uuid(),
+  context: z
+    .string()
+    .trim()
+    .min(30, "Cuéntale un poco más: qué vendes, precios y horarios.")
+    .max(20_000),
+});
+
+// Onboarding step 3: one bot per connected account, created on first save.
+export async function saveBusiness(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const parsed = businessSchema.safeParse({ account_id: formData.get("account_id"), context: formData.get("context") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { account_id, context } = parsed.data;
+
+  const { data: account } = await supabase.from("ig_accounts").select("username").eq("id", account_id).maybeSingle();
+  if (!account) return { error: "Cuenta de Instagram no encontrada." };
+
+  const { data: existing } = await supabase
+    .from("bots")
+    .select("id")
+    .eq("ig_account_id", account_id)
+    .order("active", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { error } = existing
+    ? await supabase.from("bots").update({ context }).eq("id", existing.id)
+    : await supabase
+        .from("bots")
+        .insert({ user_id: user.id, name: `@${account.username}`, ig_account_id: account_id, context });
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/empezar?paso=4");
+}
+
+export async function activateBot(botId: string) {
+  const { supabase } = await ownedBot(botId);
+  const { data: bot } = await supabase
+    .from("bots")
+    .select("ig_account_id, provider, has_api_key")
+    .eq("id", botId)
+    .single();
+  if (!bot?.ig_account_id) throw new Error("El bot no tiene cuenta de Instagram");
+  if (isProvider(bot.provider) && PROVIDERS[bot.provider].requiresKey && !bot.has_api_key) {
+    redirect(`/dashboard/bot/${botId}`);
+  }
+
+  // Only one bot can be active per account, so switch off any other first.
+  await supabase.from("bots").update({ active: false }).eq("ig_account_id", bot.ig_account_id).neq("id", botId);
+  await supabase.from("bots").update({ active: true }).eq("id", botId);
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/empezar");
+}
+
+export async function resumeConversation(botId: string, conversationId: string) {
+  await ownedBot(botId);
+  await createAdminClient()
+    .from("conversations")
+    .update({ paused_until: null })
+    .eq("id", conversationId)
+    .eq("bot_id", botId);
+  revalidatePath(`/dashboard/bot/${botId}`, "layout");
+}
