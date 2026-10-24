@@ -1,0 +1,193 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { extractText, getDocumentProxy } from "unpdf";
+import { z } from "zod";
+import { encrypt } from "@/lib/crypto";
+import { PROVIDERS, isProvider } from "@/lib/providers";
+import { isReplyLength } from "@/lib/reply-length";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireUser } from "@/lib/supabase/server";
+
+export type ActionState = { error?: string; ok?: boolean } | undefined;
+
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 - 32 * 1024;
+
+async function ownedBot(botId: string) {
+  const { supabase, user } = await requireUser();
+  const { data: bot } = await supabase.from("bots").select("id").eq("id", botId).maybeSingle();
+  if (!bot) throw new Error("Bot no encontrado");
+  return { supabase, user };
+}
+
+export async function createBot(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const name = String(formData.get("name") ?? "").trim() || "Mi bot";
+  const { data, error } = await supabase.from("bots").insert({ user_id: user.id, name }).select("id").single();
+  if (error) throw error;
+  redirect(`/dashboard/bot/${data.id}`);
+}
+
+const botSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  context: z.string().max(20_000),
+  tone: z.string().max(2_000),
+  rules: z.string().max(5_000),
+  reply_length: z.string().refine(isReplyLength, "Largo de respuesta inválido"),
+  provider: z.string().refine(isProvider, "Proveedor inválido"),
+  model: z.string().trim().min(1).max(100),
+  ig_account_id: z.string().uuid().nullable(),
+  active: z.boolean(),
+  api_key: z.string().trim().max(500),
+  clear_api_key: z.boolean(),
+});
+
+export async function updateBot(botId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await ownedBot(botId);
+
+  const parsed = botSchema.safeParse({
+    name: formData.get("name"),
+    context: formData.get("context") ?? "",
+    tone: formData.get("tone") ?? "",
+    rules: formData.get("rules") ?? "",
+    reply_length: formData.get("reply_length") ?? "short",
+    provider: formData.get("provider"),
+    model: formData.get("model"),
+    ig_account_id: formData.get("ig_account_id") || null,
+    active: formData.get("active") === "on",
+    api_key: formData.get("api_key") ?? "",
+    clear_api_key: formData.get("clear_api_key") === "on",
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { api_key, clear_api_key, ...fields } = parsed.data;
+
+  if (fields.active && !fields.ig_account_id) {
+    return { error: "Conecta y selecciona una cuenta de Instagram antes de activar el bot." };
+  }
+
+  const db = createAdminClient();
+  if (api_key || clear_api_key) {
+    await db
+      .from("bots")
+      .update({ api_key: api_key ? encrypt(api_key) : null })
+      .eq("id", botId);
+  }
+
+  if (fields.active && PROVIDERS[fields.provider as keyof typeof PROVIDERS].requiresKey) {
+    const { data } = await supabase.from("bots").select("has_api_key").eq("id", botId).single();
+    if (!data?.has_api_key) return { error: "Este proveedor necesita tu API key para activar el bot." };
+  }
+
+  const { error } = await supabase.from("bots").update(fields).eq("id", botId);
+  if (error?.code === "23505") return { error: "Esa cuenta de Instagram ya tiene otro bot activo." };
+  if (error) return { error: error.message };
+
+  revalidatePath(`/dashboard/bot/${botId}`);
+  revalidatePath("/dashboard");
+  return { ok: true };
+}
+
+export async function deleteBot(botId: string) {
+  const { supabase, user } = await ownedBot(botId);
+  const { data: docs } = await supabase.from("documents").select("storage_path").eq("bot_id", botId);
+  if (docs?.length) await supabase.storage.from("documents").remove(docs.map((d) => d.storage_path));
+  await supabase.from("bots").delete().eq("id", botId).eq("user_id", user.id);
+  redirect("/dashboard");
+}
+
+async function extract(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+    const pdf = await getDocumentProxy(bytes);
+    const { text } = await extractText(pdf, { mergePages: true });
+    return text;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export async function uploadDocument(botId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await ownedBot(botId);
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Selecciona un archivo." };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: "El archivo supera 4 MB." };
+  if (!/\.(pdf|txt|md|csv)$/i.test(file.name)) return { error: "Formatos soportados: PDF, TXT, MD, CSV." };
+
+  let text: string;
+  try {
+    text = (await extract(file)).trim();
+  } catch {
+    return { error: "No se pudo leer el archivo." };
+  }
+  if (!text) return { error: "El archivo no tiene texto legible (¿es un PDF escaneado?)." };
+
+  const safeName = file.name.replace(/[^\w.\-]+/g, "_");
+  const path = `${user.id}/${botId}/${randomUUID()}-${safeName}`;
+  const { error: uploadError } = await supabase.storage.from("documents").upload(path, file);
+  if (uploadError) return { error: uploadError.message };
+
+  const { error } = await supabase
+    .from("documents")
+    .insert({ bot_id: botId, filename: file.name, storage_path: path, extracted_text: text });
+  if (error) return { error: error.message };
+
+  revalidatePath(`/dashboard/bot/${botId}`);
+  return { ok: true };
+}
+
+export async function deleteDocument(botId: string, documentId: string) {
+  const { supabase } = await ownedBot(botId);
+  const { data: doc } = await supabase
+    .from("documents")
+    .select("storage_path")
+    .eq("id", documentId)
+    .eq("bot_id", botId)
+    .maybeSingle();
+  if (!doc) return;
+  await supabase.storage.from("documents").remove([doc.storage_path]);
+  await supabase.from("documents").delete().eq("id", documentId);
+  revalidatePath(`/dashboard/bot/${botId}`);
+}
+
+export async function disconnectInstagram(accountId: string) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("bots").update({ active: false }).eq("ig_account_id", accountId);
+  await supabase.from("ig_accounts").delete().eq("id", accountId).eq("user_id", user.id);
+  revalidatePath("/dashboard", "layout");
+}
+
+const passwordSchema = z
+  .object({
+    // bcrypt, which Supabase uses, ignores bytes past 72.
+    password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres.").max(72, "Máximo 72 caracteres."),
+    confirm: z.string(),
+  })
+  .refine((d) => d.password === d.confirm, { message: "Las contraseñas no coinciden." });
+
+export async function setPassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const parsed = passwordSchema.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    if (error.code === "weak_password") return { error: "Esa contraseña es muy débil. Usa una más larga o variada." };
+    if (error.code === "same_password") return { error: "La nueva contraseña debe ser distinta a la actual." };
+    console.error("[setPassword]", error);
+    return { error: "No se pudo guardar la contraseña. Intenta de nuevo." };
+  }
+
+  // app_metadata is only writable server-side, so users can't fake this flag.
+  await createAdminClient().auth.admin.updateUserById(user.id, {
+    app_metadata: { ...user.app_metadata, has_password: true },
+  });
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function signOut() {
+  const { supabase } = await requireUser();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
