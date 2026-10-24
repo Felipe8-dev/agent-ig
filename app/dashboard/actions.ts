@@ -7,6 +7,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { z } from "zod";
 import { encrypt } from "@/lib/crypto";
 import { PROVIDERS, isProvider } from "@/lib/providers";
+import { PAUSE_FOREVER } from "@/lib/conversations";
 import { isReplyLength } from "@/lib/reply-length";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/supabase/server";
@@ -249,12 +250,54 @@ export async function activateBot(botId: string) {
   redirect("/dashboard/empezar");
 }
 
-export async function resumeConversation(botId: string, conversationId: string) {
-  await ownedBot(botId);
-  await createAdminClient()
-    .from("conversations")
-    .update({ paused_until: null })
-    .eq("id", conversationId)
-    .eq("bot_id", botId);
-  revalidatePath(`/dashboard/bot/${botId}`, "layout");
+async function ownedConversation(conversationId: string) {
+  const { supabase, user } = await requireUser();
+  // RLS only returns conversations of the user's own bots.
+  const { data } = await supabase.from("conversations").select("id").eq("id", conversationId).maybeSingle();
+  if (!data) throw new Error("Conversación no encontrada");
+  return { supabase, user };
+}
+
+export async function pauseConversation(conversationId: string, hours: number | null) {
+  await ownedConversation(conversationId);
+  const until = hours ? new Date(Date.now() + hours * 3_600_000).toISOString() : PAUSE_FOREVER;
+  await createAdminClient().from("conversations").update({ paused_until: until }).eq("id", conversationId);
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function resumeConversation(conversationId: string) {
+  await ownedConversation(conversationId);
+  await createAdminClient().from("conversations").update({ paused_until: null }).eq("id", conversationId);
+  revalidatePath("/dashboard", "layout");
+}
+
+const tagName = z.string().trim().min(1, "Escribe un nombre.").max(30, "Máximo 30 caracteres.");
+
+export async function addTag(conversationId: string, formData: FormData) {
+  const { supabase, user } = await ownedConversation(conversationId);
+  const parsed = tagName.safeParse(formData.get("name"));
+  if (!parsed.success) return;
+
+  const { data: tag, error } = await supabase
+    .from("tags")
+    .upsert({ user_id: user.id, name: parsed.data }, { onConflict: "user_id,name" })
+    .select("id")
+    .single();
+  if (error) throw error;
+  await supabase
+    .from("conversation_tags")
+    .upsert({ conversation_id: conversationId, tag_id: tag.id }, { ignoreDuplicates: true });
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function removeTag(conversationId: string, tagId: string) {
+  const { supabase } = await ownedConversation(conversationId);
+  await supabase.from("conversation_tags").delete().eq("conversation_id", conversationId).eq("tag_id", tagId);
+  revalidatePath("/dashboard", "layout");
+}
+
+export async function deleteTag(tagId: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("tags").delete().eq("id", tagId);
+  revalidatePath("/dashboard", "layout");
 }

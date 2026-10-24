@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { InstagramIcon, StatusPill, btnPrimary, btnSecondary, card } from "@/components/ui";
-import { PROVIDERS, isProvider } from "@/lib/providers";
+import { Avatar, InstagramIcon, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
-import { createBot, disconnectInstagram } from "./actions";
+import { customerName } from "@/lib/conversations";
+import { getTimeZone, formatRelative, startOfDay } from "@/lib/time";
+import { disconnectInstagram } from "./actions";
 import { IgAvatar } from "./ig-avatar";
 
 const igStatusMessages: Record<string, { text: string; ok: boolean }> = {
@@ -19,27 +20,40 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
   const { ig } = await props.searchParams;
   const { supabase, user } = await requireUser();
 
-  const [{ data: accounts }, { data: bots }, { count: conversationCount }] = await Promise.all([
-    supabase.from("ig_accounts").select("id, username, needs_reconnect").order("created_at"),
-    supabase.from("bots").select("id, name, active, provider, model, ig_account_id").order("created_at"),
-    supabase.from("conversations").select("id", { count: "exact", head: true }),
-  ]);
+  const tz = await getTimeZone();
+  const [{ data: accounts }, { data: bots }, { count: todayCount }, { count: pendingCount }, { count: pausedCount }, { data: recent }] =
+    await Promise.all([
+      supabase.from("ig_accounts").select("id, username, needs_reconnect").order("created_at"),
+      supabase.from("bots").select("id, active").order("created_at"),
+      supabase
+        .from("conversations")
+        .select("id", { count: "exact", head: true })
+        .gte("last_message_at", startOfDay(tz).toISOString()),
+      supabase.from("conversations").select("id", { count: "exact", head: true }).eq("last_sender", "customer"),
+      supabase
+        .from("conversations")
+        .select("id", { count: "exact", head: true })
+        .gt("paused_until", new Date().toISOString()),
+      supabase
+        .from("conversations")
+        .select("id, ig_sender_id, customer_name, customer_username, customer_pic, last_sender, last_message_preview, last_message_at")
+        .order("last_message_at", { ascending: false })
+        .limit(6),
+    ]);
   const status = typeof ig === "string" ? igStatusMessages[ig] : undefined;
   const activeCount = bots?.filter((b) => b.active).length ?? 0;
   const firstName = (user.email ?? "").split("@")[0];
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 lg:px-8">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight">Hola, {firstName} 👋</h1>
           <p className="text-muted">Administra tus bots y tu cuenta de Instagram.</p>
         </div>
-        <form action={createBot}>
-          <button className={btnPrimary}>
-            <span className="text-lg leading-none">+</span> Crear bot
-          </button>
-        </form>
+        <Link href="/dashboard/conversaciones" className={btnPrimary}>
+          Ver conversaciones
+        </Link>
       </header>
 
       {status && (
@@ -98,38 +112,47 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
         </a>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Bots activos" value={`${activeCount}/${bots?.length ?? 0}`} />
-        <Stat label="Conversaciones" value={String(conversationCount ?? 0)} />
-        <Stat label="Instagram" value={accounts?.length ? `@${accounts[0].username}` : "Sin conectar"} />
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Bots activos" value={`${activeCount}/${bots?.length ?? 0}`} href="/dashboard/bots" />
+        <Stat label="Conversaciones hoy" value={String(todayCount ?? 0)} href="/dashboard/conversaciones?t=hoy" />
+        <Stat
+          label="Sin responder"
+          value={String(pendingCount ?? 0)}
+          href="/dashboard/conversaciones?estado=pendiente"
+          highlight={Boolean(pendingCount)}
+        />
+        <Stat label="En pausa" value={String(pausedCount ?? 0)} href="/dashboard/conversaciones?estado=pausada" />
       </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Tus bots</h2>
-          {bots?.length ? (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {bots.map((b) => {
-                const account = accounts?.find((a) => a.id === b.ig_account_id);
-                const provider = isProvider(b.provider) ? PROVIDERS[b.provider].label : b.provider;
+        <section className={`${card} flex flex-col`}>
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="font-semibold">Conversaciones recientes</h2>
+            <Link href="/dashboard/conversaciones" className="text-sm text-muted hover:text-lime">
+              Ver todas →
+            </Link>
+          </div>
+          {recent?.length ? (
+            <ul className="flex flex-col divide-y divide-line">
+              {recent.map((c) => {
+                const name = customerName(c);
                 return (
-                  <li key={b.id}>
+                  <li key={c.id}>
                     <Link
-                      href={`/dashboard/bot/${b.id}`}
-                      className={`${card} group flex h-full flex-col gap-4 p-5 transition hover:border-lime/50`}
+                      href={`/dashboard/conversaciones?c=${c.id}`}
+                      className="flex items-center gap-3 px-5 py-3 transition hover:bg-raised/50"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="grid size-10 place-items-center rounded-xl bg-raised text-lg font-semibold uppercase text-lime">
-                          {b.name.slice(0, 1)}
+                      <Avatar src={c.customer_pic} name={name} size="size-9" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-sm font-medium">{name}</span>
+                        <span className="truncate text-xs text-muted">
+                          {c.last_sender === "bot" ? "Bot: " : c.last_sender === "owner" ? "Tú: " : ""}
+                          {c.last_message_preview}
                         </span>
-                        <StatusPill active={b.active} />
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <span className="font-semibold group-hover:text-lime">{b.name}</span>
-                        <span className="text-sm text-muted">{account ? `@${account.username}` : "Sin cuenta de Instagram"}</span>
-                      </div>
-                      <span className="mt-auto truncate border-t border-line pt-3 font-mono text-xs text-zinc-500">
-                        {provider} · {b.model}
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="text-xs text-muted">{formatRelative(c.last_message_at, tz)}</span>
+                        {c.last_sender === "customer" && <span className="size-2 rounded-full bg-lime" />}
                       </span>
                     </Link>
                   </li>
@@ -137,21 +160,13 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
               })}
             </ul>
           ) : (
-            <div className={`${card} flex flex-col items-center gap-4 border-dashed px-6 py-14 text-center`}>
-              <span className="grid size-12 place-items-center rounded-2xl bg-lime/10 text-2xl text-lime">+</span>
-              <div className="flex flex-col gap-1">
-                <p className="font-semibold">Aún no tienes bots</p>
-                <p className="text-sm text-muted">Crea el primero; te guiamos con ejemplos para configurarlo.</p>
-              </div>
-              <Link href="/dashboard/empezar" className={btnPrimary}>
-                Crear mi primer bot
-              </Link>
-            </div>
+            <p className="px-5 py-10 text-center text-sm text-muted">
+              Aún no hay conversaciones. Aparecerán aquí cuando tus clientes te escriban.
+            </p>
           )}
         </section>
 
         <aside className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Instagram</h2>
           <div className={`${card} flex flex-col gap-4 p-5`}>
             {accounts?.length ? (
               <>
@@ -212,11 +227,11 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, href, highlight }: { label: string; value: string; href: string; highlight?: boolean }) {
   return (
-    <div className={`${card} flex flex-col gap-1 p-5`}>
+    <Link href={href} className={`${card} flex flex-col gap-1 p-5 transition hover:border-lime/50`}>
       <span className="text-sm text-muted">{label}</span>
-      <span className="truncate text-2xl font-semibold tracking-tight">{value}</span>
-    </div>
+      <span className={`text-3xl font-semibold tracking-tight ${highlight ? "text-lime" : ""}`}>{value}</span>
+    </Link>
   );
 }

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusPill, card } from "@/components/ui";
-import { isPaused } from "@/lib/conversations";
 import { requireUser } from "@/lib/supabase/server";
 import { deleteBot, deleteDocument } from "../../actions";
 import { BotForm } from "./bot-form";
@@ -19,22 +18,17 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
     .maybeSingle();
   if (!bot) notFound();
 
-  const [{ data: accounts }, { data: documents }, { data: conversations }] = await Promise.all([
+  const [{ data: accounts }, { data: documents }, { count: conversationCount }] = await Promise.all([
     supabase.from("ig_accounts").select("id, username").order("created_at"),
     supabase.from("documents").select("id, filename, created_at").eq("bot_id", id).order("created_at"),
-    supabase
-      .from("conversations")
-      .select("id, ig_sender_id, last_message_at, paused_until")
-      .eq("bot_id", id)
-      .order("last_message_at", { ascending: false })
-      .limit(50),
+    supabase.from("conversations").select("id", { count: "exact", head: true }).eq("bot_id", id),
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 lg:px-8">
       <header className="flex flex-col gap-3">
-        <Link href="/dashboard" className="w-fit text-sm text-muted hover:text-lime">
-          ← Volver al panel
+        <Link href="/dashboard/bots" className="w-fit text-sm text-muted hover:text-lime">
+          ← Mis bots
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">{bot.name}</h1>
@@ -76,36 +70,20 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
             <DocumentUpload botId={bot.id} />
           </section>
 
-          <section className={`${card} flex flex-col gap-4 p-6`}>
-            <h2 className="text-lg font-semibold">Conversaciones</h2>
-            {conversations?.length ? (
-              <ul className="flex flex-col divide-y divide-line">
-                {conversations.map((c) => (
-                  <li key={c.id}>
-                    <Link
-                      href={`/dashboard/bot/${bot.id}/c/${c.id}`}
-                      className="flex items-center justify-between gap-3 py-3 text-sm hover:text-lime"
-                    >
-                      <span className="flex items-center gap-3">
-                        <span className="grid size-8 place-items-center rounded-full bg-raised font-mono text-xs text-muted">
-                          {c.ig_sender_id.slice(-2)}
-                        </span>
-                        Cliente {c.ig_sender_id.slice(-6)}
-                      </span>
-                      <span className="flex items-center gap-2 text-xs text-muted">
-                        {isPaused(c.paused_until) && (
-                          <span className="rounded-full bg-raised px-2 py-0.5 text-zinc-300">Respondiendo tú</span>
-                        )}
-                        {new Date(c.last_message_at).toLocaleString("es")}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted">Todavía no hay conversaciones. Aparecerán aquí cuando el bot responda DMs.</p>
-            )}
-          </section>
+          <Link
+            href={`/dashboard/conversaciones?bot=${bot.id}`}
+            className={`${card} flex items-center justify-between gap-4 p-6 transition hover:border-lime/50`}
+          >
+            <span className="flex flex-col gap-1">
+              <span className="text-lg font-semibold">Conversaciones</span>
+              <span className="text-sm text-muted">
+                {conversationCount
+                  ? `${conversationCount} ${conversationCount === 1 ? "conversación" : "conversaciones"} con este bot.`
+                  : "Todavía no hay conversaciones con este bot."}
+              </span>
+            </span>
+            <span className="shrink-0 text-sm font-medium text-lime">Abrir bandeja →</span>
+          </Link>
 
           <section className="flex flex-col gap-3 rounded-2xl border border-red-950 p-6">
             <h2 className="font-semibold text-red-400">Zona de peligro</h2>

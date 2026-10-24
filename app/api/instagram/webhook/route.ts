@@ -2,6 +2,7 @@ import { after } from "next/server";
 import type { ModelMessage } from "ai";
 import { generateReply } from "@/lib/agent";
 import { isPaused } from "@/lib/conversations";
+import { profileIsStale, syncCustomerProfile } from "@/lib/customer-profiles";
 import { decrypt } from "@/lib/crypto";
 import { ensureFreshToken, flagIfTokenInvalid } from "@/lib/ig-accounts";
 import { messagingEvents, sendMessage, verifySignature, type WebhookPayload } from "@/lib/instagram";
@@ -82,14 +83,23 @@ async function findActiveBot(db: ReturnType<typeof createAdminClient>, igUserId:
   return { account, bot: { ...bot, provider: bot.provider } };
 }
 
-async function upsertConversation(db: ReturnType<typeof createAdminClient>, botId: string, customerId: string) {
+type Sender = "customer" | "bot" | "owner";
+
+function lastMessage(sender: Sender, text: string) {
+  return { last_sender: sender, last_message_preview: text.slice(0, 200), last_message_at: new Date().toISOString() };
+}
+
+async function upsertConversation(
+  db: ReturnType<typeof createAdminClient>,
+  botId: string,
+  customerId: string,
+  sender: Sender,
+  text: string,
+) {
   const { data, error } = await db
     .from("conversations")
-    .upsert(
-      { bot_id: botId, ig_sender_id: customerId, last_message_at: new Date().toISOString() },
-      { onConflict: "bot_id,ig_sender_id" },
-    )
-    .select("id, paused_until")
+    .upsert({ bot_id: botId, ig_sender_id: customerId, ...lastMessage(sender, text) }, { onConflict: "bot_id,ig_sender_id" })
+    .select("id, paused_until, profile_fetched_at")
     .single();
   if (error) throw error;
   return data;
@@ -123,7 +133,7 @@ async function handleOwnerEcho(igUserId: string, customerId: string, mid: string
     if (ours) return;
   }
 
-  const conversation = await upsertConversation(db, found.bot.id, customerId);
+  const conversation = await upsertConversation(db, found.bot.id, customerId, "owner", text);
   const { error } = await db
     .from("messages")
     .insert({ conversation_id: conversation.id, role: "assistant", content: text, ig_message_id: mid, from_owner: true });
@@ -142,7 +152,7 @@ async function handleMessage(igUserId: string, senderId: string, mid: string, te
   if (!found) return;
   const { account, bot } = found;
 
-  const conversation = await upsertConversation(db, bot.id, senderId);
+  const conversation = await upsertConversation(db, bot.id, senderId, "customer", text);
 
   // The unique ig_message_id makes Meta's webhook retries a no-op.
   const { error: insertError } = await db
@@ -151,9 +161,29 @@ async function handleMessage(igUserId: string, senderId: string, mid: string, te
   if (insertError?.code === "23505") return;
   if (insertError) throw insertError;
 
-  if (isPaused(conversation.paused_until)) {
-    return console.log("[webhook] conversation paused, owner is handling it", { conversation: conversation.id });
+  // Runs alongside the reply and is awaited at the end, so the function stays alive until it finishes.
+  const profileSync = profileIsStale(conversation.profile_fetched_at)
+    ? ensureFreshToken(db, account).then((token) => syncCustomerProfile(conversation.id, senderId, token))
+    : null;
+  try {
+    if (isPaused(conversation.paused_until)) {
+      return console.log("[webhook] conversation paused, owner is handling it", { conversation: conversation.id });
+    }
+    await sendBotReply(db, found, conversation.id, senderId);
+  } finally {
+    await profileSync;
   }
+}
+
+type ActiveBot = Exclude<Awaited<ReturnType<typeof findActiveBot>>, void>;
+
+async function sendBotReply(
+  db: ReturnType<typeof createAdminClient>,
+  { account, bot }: ActiveBot,
+  conversationId: string,
+  senderId: string,
+) {
+  const conversation = { id: conversationId };
 
   const [{ data: recent }, { data: documents }] = await Promise.all([
     db
@@ -194,6 +224,7 @@ async function handleMessage(igUserId: string, senderId: string, mid: string, te
     const accessToken = await ensureFreshToken(db, account);
     const { message_id } = await sendMessage(accessToken, senderId, reply);
     if (message_id) await db.from("messages").update({ ig_message_id: message_id }).eq("id", saved.id);
+    await db.from("conversations").update(lastMessage("bot", reply)).eq("id", conversation.id);
   } catch (err) {
     await db.from("messages").delete().eq("id", saved.id);
     await flagIfTokenInvalid(db, account.id, err);

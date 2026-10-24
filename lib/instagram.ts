@@ -101,6 +101,25 @@ async function cachedProfilePicture(encryptedToken: string) {
   return profile_picture_url ?? null;
 }
 
+export type CustomerProfile = {
+  name?: string;
+  username?: string;
+  profile_pic?: string;
+  follower_count?: number;
+  is_user_follow_business?: boolean;
+  is_business_follow_user?: boolean;
+  is_verified_user?: boolean;
+};
+
+// User Profile API: available for anyone who has messaged the business.
+export async function getCustomerProfile(accessToken: string, igsid: string) {
+  const fields =
+    "name,username,profile_pic,follower_count,is_user_follow_business,is_business_follow_user,is_verified_user";
+  return igFetch<CustomerProfile>(
+    `${GRAPH}/${igsid}?fields=${fields}&access_token=${encodeURIComponent(accessToken)}`,
+  );
+}
+
 export async function subscribeToMessages(accessToken: string) {
   await igFetch(`${GRAPH}/me/subscribed_apps?subscribed_fields=messages`, {
     method: "POST",

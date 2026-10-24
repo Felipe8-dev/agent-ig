@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { btnSecondary, card } from "@/components/ui";
+import { Tag, btnSecondary, card } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
-import { disconnectInstagram, signOut } from "../actions";
+import { deleteTag, disconnectInstagram, signOut } from "../actions";
 import { IgAvatar } from "../ig-avatar";
 import { PasswordForm } from "./password-form";
 
@@ -10,13 +10,14 @@ export default async function AccountPage() {
   const hasPassword = user.app_metadata?.has_password === true;
   const email = user.email ?? "";
 
-  const [{ data: accounts }, { count: botCount }] = await Promise.all([
+  const [{ data: accounts }, { count: botCount }, { data: tags }] = await Promise.all([
     supabase.from("ig_accounts").select("id, username, created_at").order("created_at"),
     supabase.from("bots").select("id", { count: "exact", head: true }),
+    supabase.from("tags").select("id, name, conversation_tags(count)").order("name"),
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 lg:px-8">
       <header className={`${card} flex flex-col gap-5 p-6 sm:flex-row sm:items-center`}>
         <span className="grid size-16 shrink-0 place-items-center rounded-full bg-lime text-2xl font-semibold uppercase text-ink">
           {email.slice(0, 1)}
@@ -73,6 +74,33 @@ export default async function AccountPage() {
         <a href="/api/instagram/connect" className={`${btnSecondary} w-fit`}>
           {accounts?.length ? "Conectar otra cuenta" : "Conectar Instagram"}
         </a>
+      </section>
+
+      <section className={`${card} flex flex-col gap-4 p-6`}>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">Etiquetas</h2>
+          <p className="text-sm text-muted">Se crean desde cada conversación. Al borrar una, se quita de todos los chats.</p>
+        </div>
+        {tags?.length ? (
+          <ul className="flex flex-wrap gap-2">
+            {tags.map((t) => (
+              <li key={t.id}>
+                <Tag name={t.name}>
+                  <span className="opacity-60">
+                    {(t.conversation_tags as unknown as { count: number }[])[0]?.count ?? 0}
+                  </span>
+                  <form action={deleteTag.bind(null, t.id)} className="contents">
+                    <button className="opacity-60 hover:opacity-100" aria-label={`Borrar ${t.name}`}>
+                      ×
+                    </button>
+                  </form>
+                </Tag>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Aún no tienes etiquetas.</p>
+        )}
       </section>
 
       <section className={`${card} flex flex-col gap-2 p-6`}>

@@ -66,3 +66,28 @@ export function StatusPill({ active, on = "Activo", off = "Pausado" }: { active:
     </span>
   );
 }
+
+const TAG_COLORS = [
+  "bg-lime/15 text-lime",
+  "bg-sky-400/15 text-sky-300",
+  "bg-amber-400/15 text-amber-300",
+  "bg-rose-400/15 text-rose-300",
+  "bg-violet-400/15 text-violet-300",
+  "bg-emerald-400/15 text-emerald-300",
+];
+
+// Stable color per tag name, so a tag looks the same everywhere without storing a color.
+export function tagColor(name: string) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TAG_COLORS[h % TAG_COLORS.length];
+}
+
+export function Tag({ name, children }: { name: string; children?: React.ReactNode }) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tagColor(name)}`}>
+      {name}
+      {children}
+    </span>
+  );
+}
