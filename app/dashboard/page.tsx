@@ -108,15 +108,39 @@ export default async function Dashboard() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-14 gap-y-6">
-      <dl className="flex flex-wrap gap-x-14 gap-y-6">
-        <Figure label="Sin responder" value={pending} href="/dashboard/conversaciones?estado=pendiente" accent={pending > 0} />
-        <Figure label="Conversaciones hoy" value={todayCount ?? 0} href="/dashboard/conversaciones?t=hoy" />
-        <Figure label="En pausa" value={pausedCount ?? 0} href="/dashboard/conversaciones?estado=pausada" />
-        <Figure label="Bots activos" value={activeCount} suffix={`de ${bots?.length ?? 0}`} href="/dashboard/bots" />
-      </dl>
-        <RateRing rate={total > 0 ? ((total - pending) / total) * 100 : 0} hasData={total > 0} label="de conversaciones atendidas" />
-      </div>
+      {/* The day at a glance: four counts, each with a line of context, and the share of chats answered. */}
+      <section aria-label="Resumen" className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-3 lg:grid-cols-5">
+        <div className="contents">
+          <Figure
+            label="Sin responder"
+            value={pending}
+            hint={pending > 0 ? "esperan tu respuesta" : "todo al día"}
+            href="/dashboard/conversaciones?estado=pendiente"
+            accent={pending > 0}
+          />
+          <Figure
+            label="Conversaciones hoy"
+            value={todayCount ?? 0}
+            hint={todayCount === 1 ? "chat con mensajes hoy" : "chats con mensajes hoy"}
+            href="/dashboard/conversaciones?t=hoy"
+          />
+          <Figure
+            label="En pausa"
+            value={pausedCount ?? 0}
+            hint={pausedCount ? "los atiendes tú" : "el bot atiende todo"}
+            href="/dashboard/conversaciones?estado=pausada"
+          />
+          <Figure
+            label="Bots activos"
+            value={activeCount}
+            hint={`de ${bots?.length ?? 0} ${bots?.length === 1 ? "bot" : "bots"}`}
+            href="/dashboard/bots"
+          />
+        </div>
+        <div className="col-span-2 flex items-center justify-center rounded-xl p-3 lg:col-span-1">
+          <RateRing rate={total > 0 ? ((total - pending) / total) * 100 : 0} hasData={total > 0} label="atendidas" />
+        </div>
+      </section>
 
       <TrendCard labels={activity.labels} received={activity.received} sent={activity.sent} />
 
@@ -178,26 +202,26 @@ export default async function Dashboard() {
 function Figure({
   label,
   value,
-  suffix,
+  hint,
   href,
   accent,
 }: {
   label: string;
   value: number;
-  suffix?: string;
+  hint: string;
   href: string;
   accent?: boolean;
 }) {
   return (
-    <Link href={href} className="group flex flex-col gap-1">
-      <dd className={`font-display text-5xl font-semibold tabular-nums ${accent ? "text-limetext" : ""}`}>
-        {value.toLocaleString("es")}
-        {suffix && <span className="ml-2 text-base font-normal text-muted">{suffix}</span>}
-      </dd>
-      <dt className="flex items-center gap-2 text-sm text-muted transition group-hover:text-white">
+    <Link href={href} className="group flex flex-col gap-1 rounded-xl p-3 transition hover:bg-raised">
+      <span className="flex items-center gap-2 text-sm text-muted transition group-hover:text-white">
         {label}
         <NavPending to={href} />
-      </dt>
+      </span>
+      <span className={`font-display text-5xl font-semibold leading-none tabular-nums ${accent ? "text-limetext" : ""}`}>
+        {value.toLocaleString("es")}
+      </span>
+      <span className="text-xs text-muted">{hint}</span>
     </Link>
   );
 }
