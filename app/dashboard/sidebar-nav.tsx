@@ -42,7 +42,7 @@ export function SidebarNav({ pending = 0, horizontal = false }: { pending?: numb
       >
         <span
           className={`grid size-9 shrink-0 place-items-center rounded-xl transition ${
-            active ? "bg-lime text-onlime shadow-sm" : "bg-raised text-muted group-hover:text-white"
+            active ? "bg-lime text-onlime shadow-sm" : "text-muted group-hover:text-white"
           }`}
         >
           <Icon name={item.icon} className="size-[18px]" />
