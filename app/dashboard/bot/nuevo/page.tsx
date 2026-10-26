@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { ensureDemoAccount, isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
 import { PROVIDERS } from "@/lib/providers";
 import { accountAvatars } from "../account-avatars";
@@ -9,6 +10,7 @@ import { BotWorkspace } from "../[id]/bot-workspace";
 // The phone is here from the start: it tests what is on the form, even before the bot exists.
 export default async function NewBotPage() {
   const { supabase, user } = await requireUser();
+  if (isDemoUser(user)) await ensureDemoAccount(user.id);
   const { data: accounts } = await supabase.from("ig_accounts").select("id, username, is_demo").order("created_at");
 
   const blank = {

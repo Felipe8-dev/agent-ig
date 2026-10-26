@@ -70,7 +70,8 @@ export function BotForm({
 }) {
   const router = useRouter();
   const creating = mode === "create";
-  const demo = accounts.some((a) => a.is_demo);
+  const demoAccount = accounts.find((a) => a.is_demo);
+  const demo = Boolean(demoAccount);
   const [state, setState] = useState<ActionState>(undefined);
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<BotStep>("training");
@@ -85,7 +86,7 @@ export function BotForm({
     provider: bot.provider,
     model: bot.model,
     api_key: "",
-    ig_account_id: bot.ig_account_id ?? "",
+    ig_account_id: bot.ig_account_id ?? demoAccount?.id ?? "",
   });
   const config = PROVIDERS[provider];
   const localForm = useRef<HTMLFormElement>(null);
@@ -417,6 +418,23 @@ export function BotForm({
                 </Link>
               </p>
             )}
+            {demoAccount ? (
+              <div className="flex items-center gap-3.5 rounded-xl bg-panel p-4 ring-1 ring-line">
+                <input type="hidden" name="ig_account_id" value={demoAccount.id} />
+                {avatars[demoAccount.id] ?? (
+                  <span className="ig-bg grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold uppercase text-[#fff]">
+                    {demoAccount.username.slice(0, 1)}
+                  </span>
+                )}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-semibold">@{demoAccount.username}</span>
+                  <span className="flex items-center gap-1.5 text-xs text-muted">
+                    <span className="size-1.5 rounded-full bg-lime" /> Conectada y funcionando
+                  </span>
+                </span>
+                <span className="text-xs text-muted">Cuenta de ejemplo, no se puede cambiar</span>
+              </div>
+            ) : (
             <Field label="Cuenta" htmlFor="ig_account_id" error={problem("ig_account_id")}>
               <Dropdown
                 id="ig_account_id"
@@ -440,6 +458,7 @@ export function BotForm({
                 ]}
               />
             </Field>
+            )}
             {demo ? (
               <p className="flex items-start gap-3 rounded-xl bg-panel p-4 text-sm text-muted ring-1 ring-line">
                 <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
