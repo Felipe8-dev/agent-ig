@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { requireUser } from "@/lib/supabase/server";
 import { PROVIDERS } from "@/lib/providers";
+import { accountAvatars } from "../account-avatars";
 import { BotForm } from "../[id]/bot-form";
 
 // A new bot is only created when its configuration is complete, so nothing half-made ever lands in the list.
 export default async function NewBotPage() {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
   const { data: accounts } = await supabase.from("ig_accounts").select("id, username").order("created_at");
 
   const blank = {
@@ -40,7 +41,13 @@ export default async function NewBotPage() {
           </p>
         </div>
       </header>
-      <BotForm mode="create" bot={blank} accounts={accounts ?? []} documents={[]} />
+      <BotForm
+        mode="create"
+        bot={blank}
+        accounts={accounts ?? []}
+        documents={[]}
+        avatars={accountAvatars(user.id, accounts ?? [])}
+      />
     </main>
   );
 }

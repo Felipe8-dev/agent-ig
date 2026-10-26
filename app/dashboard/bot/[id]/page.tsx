@@ -4,13 +4,14 @@ import { FlashToast } from "@/components/flash-toast";
 import { Icon } from "@/components/icons";
 import { StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
+import { accountAvatars } from "../account-avatars";
 import { BotForm } from "./bot-form";
 import { DeleteBotButton } from "./delete-bot-button";
 import { TestChat } from "./test-chat";
 
 export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
   const [{ id }, sp] = await Promise.all([props.params, props.searchParams]);
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
 
   const { data: bot } = await supabase
     .from("bots")
@@ -56,7 +57,13 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
       </header>
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-        <BotForm mode="edit" bot={bot} accounts={accounts ?? []} documents={documents ?? []} />
+        <BotForm
+          mode="edit"
+          bot={bot}
+          accounts={accounts ?? []}
+          documents={documents ?? []}
+          avatars={accountAvatars(user.id, accounts ?? [])}
+        />
 
         <aside className="flex flex-col gap-3 lg:[@media(min-height:900px)]:sticky lg:[@media(min-height:900px)]:top-8">
           <h2 className="text-sm font-medium">Probar el bot</h2>

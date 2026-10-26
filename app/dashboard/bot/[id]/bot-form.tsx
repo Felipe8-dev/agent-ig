@@ -40,11 +40,14 @@ export function BotForm({
   bot,
   accounts,
   documents,
+  avatars = {},
 }: {
   mode: "create" | "edit";
   bot: Bot;
   accounts: { id: string; username: string }[];
   documents: { id: string; filename: string; created_at: string }[];
+  // Each connected account's Instagram photo, rendered on the server because the token never reaches the browser.
+  avatars?: Record<string, React.ReactNode>;
 }) {
   const creating = mode === "create";
   const [state, setState] = useState<ActionState>(undefined);
@@ -291,8 +294,8 @@ export function BotForm({
                     value: a.id,
                     label: `@${a.username}`,
                     hint: "Cuenta de Instagram conectada",
-                    leading: (
-                      <span className="ig-bg grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold uppercase text-[#fff]">
+                    leading: avatars[a.id] ?? (
+                      <span className="ig-bg grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold uppercase text-[#fff]">
                         {a.username.slice(0, 1)}
                       </span>
                     ),
