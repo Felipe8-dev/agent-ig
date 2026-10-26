@@ -151,8 +151,19 @@ export type MessagingEvent = {
   sender: { id: string };
   recipient: { id: string };
   timestamp: number;
-  message?: { mid: string; text?: string; is_echo?: boolean; is_deleted?: boolean; attachments?: unknown[] };
+  message?: {
+    mid: string;
+    text?: string;
+    is_echo?: boolean;
+    is_deleted?: boolean;
+    attachments?: { type?: string; payload?: { url?: string } }[];
+  };
 };
+
+// The link of a voice message, when the message is one.
+export function audioUrl(message: NonNullable<MessagingEvent["message"]>) {
+  return message.attachments?.find((a) => a.type === "audio" && a.payload?.url)?.payload?.url;
+}
 
 // Real DMs arrive in `messaging`; dashboard "Test" deliveries use `changes` with field "messages".
 export type WebhookPayload = {

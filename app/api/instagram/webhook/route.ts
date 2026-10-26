@@ -5,10 +5,11 @@ import { TAKEOVER_MS, isPaused } from "@/lib/conversations";
 import { profileIsStale, syncCustomerProfile } from "@/lib/customer-profiles";
 import { decrypt } from "@/lib/crypto";
 import { ensureFreshToken, flagIfTokenInvalid } from "@/lib/ig-accounts";
-import { messagingEvents, sendMessage, verifySignature, type WebhookPayload } from "@/lib/instagram";
+import { audioUrl, messagingEvents, sendMessage, verifySignature, type WebhookPayload } from "@/lib/instagram";
 import { isProvider } from "@/lib/providers";
 import { isReplyLength } from "@/lib/reply-length";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { transcribeAudio } from "@/lib/transcribe";
 
 export const maxDuration = 60;
 
@@ -55,6 +56,9 @@ async function processPayload(payload: WebhookPayload) {
           await handleOwnerEcho(entry.id, event.recipient.id, msg.mid, msg.text ?? "[adjunto]");
         } else if (msg.text) {
           await handleMessage(entry.id, event.sender.id, msg.mid, msg.text);
+        } else {
+          const voice = audioUrl(msg);
+          if (voice) await handleAudio(entry.id, event.sender.id, msg.mid, voice);
         }
       } catch (err) {
         console.error("[webhook] failed to handle message", msg.mid, err);
@@ -170,6 +174,59 @@ async function handleMessage(igUserId: string, senderId: string, mid: string, te
     await sendBotReply(db, found, conversation.id, senderId);
   } finally {
     await profileSync;
+  }
+}
+
+// What the bot says when a voice message cannot be turned into text.
+const AUDIO_FALLBACK = "No pude escuchar tu audio. ¿Me lo puedes escribir, por favor?";
+
+// A voice message is turned into text and then handled like any message the customer typed, so the bot answers it
+// with text. The saved message starts with "[Audio]" so the owner can tell it was spoken.
+async function handleAudio(igUserId: string, senderId: string, mid: string, url: string) {
+  const db = createAdminClient();
+  const found = await findActiveBot(db, igUserId);
+  if (!found) return;
+  const { account, bot } = found;
+
+  // Meta retries deliveries; do not transcribe the same audio twice.
+  const { data: seen } = await db.from("messages").select("id").eq("ig_message_id", mid).maybeSingle();
+  if (seen) return;
+
+  let transcript: string | null = null;
+  try {
+    const token = await ensureFreshToken(db, account);
+    // A bot on Groq with its own key transcribes with it; everyone else uses the app's key.
+    const apiKey = bot.provider === "groq" && bot.api_key ? decrypt(bot.api_key) : null;
+    transcript = await transcribeAudio(url, { accessToken: token, apiKey });
+  } catch (err) {
+    console.error("[webhook] could not transcribe audio", mid, err);
+  }
+
+  if (transcript) return handleMessage(igUserId, senderId, mid, `[Audio] ${transcript}`);
+
+  // No transcript: keep the voice message in the chat and ask the customer to write it.
+  const conversation = await upsertConversation(db, bot.id, senderId, "customer", "[Audio]");
+  const { error } = await db
+    .from("messages")
+    .insert({ conversation_id: conversation.id, role: "user", content: "[Audio] (no se pudo transcribir)", ig_message_id: mid });
+  if (error?.code === "23505") return;
+  if (error) throw error;
+  if (isPaused(conversation.paused_until)) return;
+
+  const { data: saved } = await db
+    .from("messages")
+    .insert({ conversation_id: conversation.id, role: "assistant", content: AUDIO_FALLBACK })
+    .select("id")
+    .single();
+  try {
+    const token = await ensureFreshToken(db, account);
+    const { message_id } = await sendMessage(token, senderId, AUDIO_FALLBACK);
+    if (saved && message_id) await db.from("messages").update({ ig_message_id: message_id }).eq("id", saved.id);
+    await db.from("conversations").update(lastMessage("bot", AUDIO_FALLBACK)).eq("id", conversation.id);
+  } catch (err) {
+    if (saved) await db.from("messages").delete().eq("id", saved.id);
+    await flagIfTokenInvalid(db, account.id, err);
+    throw err;
   }
 }
 

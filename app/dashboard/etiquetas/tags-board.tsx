@@ -7,6 +7,8 @@ import { Dropdown } from "@/components/dropdown";
 import { Icon } from "@/components/icons";
 import { PopMenu, type MenuItem } from "@/components/pop-menu";
 import { Spinner } from "@/components/spinner";
+import { DataTable, EmptyRows, type Column } from "@/components/data-table";
+import { SearchField, TablePanel } from "@/components/table-panel";
 import { btnPrimary, btnSecondary, field } from "@/components/ui";
 import type { TagFolder, TagItem } from "@/lib/tags";
 import {
@@ -100,27 +102,75 @@ export function TagsBoard({
     ];
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      <label className="relative block w-full max-w-[17rem]">
-        <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <input
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-          placeholder="Buscar por nombre de etiqueta"
-          aria-label="Buscar por nombre de etiqueta"
-          className={`${field} truncate py-2 pl-9`}
-        />
-      </label>
+  const columns: Column<TagItem>[] = [
+    {
+      key: "name",
+      header: (
+        <span className="text-base text-white">
+          Nombre
+          {activeFolder && (
+            <span className="ml-3 inline-flex items-center gap-1.5 rounded-lg bg-raised px-2.5 py-1 align-middle text-xs font-normal text-zinc-200">
+              <Icon name="folder" className="size-3.5 text-limetext" /> {activeFolder.name}
+              <button type="button" onClick={() => setFolderId(null)} aria-label="Quitar el filtro de carpeta" className="text-muted hover:text-white">
+                <Icon name="x" className="size-3" />
+              </button>
+            </span>
+          )}
+        </span>
+      ),
+      cell: (t) => (
+        <span className="flex items-center gap-2.5 font-medium">
+          <span className="size-2 shrink-0 rounded-full bg-lime" aria-hidden />
+          {t.name}
+        </span>
+      ),
+    },
+    {
+      key: "folder",
+      header: "Carpeta",
+      from: "sm",
+      cell: (t) => {
+        const f = folderOf(t);
+        return f ? (
+          <button
+            type="button"
+            onClick={() => setFolderId(f.id)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-2.5 py-1 text-xs text-zinc-200 transition hover:text-white"
+          >
+            <Icon name="folder" className="size-3.5 text-muted" /> {f.name}
+          </button>
+        ) : (
+          <span className="text-muted">—</span>
+        );
+      },
+    },
+    {
+      key: "chats",
+      header: "Chats",
+      align: "right",
+      cell: (t) => <span className="tabular-nums text-muted">{t.count.toLocaleString("es")}</span>,
+    },
+  ];
 
-      <section className="overflow-hidden rounded-2xl border border-line bg-panel">
-        <header className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
-          <h1 className="text-2xl font-semibold">Etiquetas</h1>
+  return (
+    <>
+      <TablePanel
+        title="Etiquetas"
+        action={
           <button type="button" onClick={() => setModal({ type: "newTag" })} className={btnPrimary}>
             <Icon name="plus" className="size-4" /> Nueva etiqueta
           </button>
-        </header>
-
+        }
+        search={
+          <SearchField
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder="Buscar por nombre de etiqueta"
+            aria-label="Buscar por nombre de etiqueta"
+          />
+        }
+        toolbar={
+          <>
         {/* Folders */}
         <ul className="grid gap-3 px-6 py-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carpetas">
           {folders.map((f) => {
@@ -215,100 +265,35 @@ export function TagsBoard({
           </div>
         )}
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead>
-              <tr className="border-y border-line text-muted">
-                <th className="w-14 py-3 pl-6">
-                  <input
-                    type="checkbox"
-                    checked={allChosen}
-                    onChange={() => setPicked(allChosen ? [] : shownIds)}
-                    aria-label="Seleccionar todas"
-                    disabled={rows.length === 0}
-                    className="size-[18px] cursor-pointer accent-lime"
-                  />
-                </th>
-                <th className="px-2 py-3 text-base font-medium text-white">
-                  Nombre
-                  {activeFolder && (
-                    <span className="ml-3 inline-flex items-center gap-1.5 rounded-lg bg-raised px-2.5 py-1 align-middle text-xs font-normal text-zinc-200">
-                      <Icon name="folder" className="size-3.5 text-limetext" /> {activeFolder.name}
-                      <button type="button" onClick={() => setFolderId(null)} aria-label="Quitar el filtro de carpeta" className="text-muted hover:text-white">
-                        <Icon name="x" className="size-3" />
-                      </button>
-                    </span>
-                  )}
-                </th>
-                <th className="hidden px-2 py-3 font-medium sm:table-cell">Carpeta</th>
-                <th className="px-2 py-3 text-right font-medium">Chats</th>
-                <th className="w-14 py-3 pr-4">
-                  <span className="sr-only">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((t) => {
-                const f = folderOf(t);
-                const on = chosen.includes(t.id);
-                return (
-                  <tr key={t.id} className={`border-b border-line transition last:border-b-0 ${on ? "bg-raised" : "hover:bg-raised/50"}`}>
-                    <td className="py-3 pl-6">
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => setPicked((p) => (on ? p.filter((x) => x !== t.id) : [...p, t.id]))}
-                        aria-label={`Seleccionar ${t.name}`}
-                        className="size-[18px] cursor-pointer accent-lime"
-                      />
-                    </td>
-                    <td className="px-2 py-3">
-                      <span className="flex items-center gap-2.5 font-medium">
-                        <span className="size-2 shrink-0 rounded-full bg-lime" aria-hidden />
-                        {t.name}
-                      </span>
-                    </td>
-                    <td className="hidden px-2 py-3 sm:table-cell">
-                      {f ? (
-                        <button
-                          type="button"
-                          onClick={() => setFolderId(f.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-2.5 py-1 text-xs text-zinc-200 transition hover:text-white"
-                        >
-                          <Icon name="folder" className="size-3.5 text-muted" /> {f.name}
-                        </button>
-                      ) : (
-                        <span className="text-muted">—</span>
-                      )}
-                    </td>
-                    <td className="px-2 py-3 text-right tabular-nums text-muted">{t.count.toLocaleString("es")}</td>
-                    <td className="py-3 pr-4 text-right">
-                      <PopMenu label={`Opciones de ${t.name}`} items={rowMenu(t)} />
-                    </td>
-                  </tr>
-                );
-              })}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center">
-                    <p className="font-medium">
-                      {needle ? "Ninguna etiqueta coincide" : tags.length === 0 ? "Aún no tienes etiquetas" : "No hay etiquetas aquí"}
-                    </p>
-                    <p className="mt-1 text-sm text-muted">
-                      {needle
-                        ? "Prueba con otra palabra."
-                        : tags.length === 0
-                          ? "Crea la primera con el botón Nueva etiqueta, o desde la ficha de cualquier chat."
-                          : "Quita el filtro de carpeta o crea una etiqueta nueva."}
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+          </>
+        }
+      >
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(t) => t.id}
+          rowLabel={(t) => t.name}
+          minWidth={520}
+          selection={{
+            selected: chosen,
+            onToggle: (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
+            onToggleAll: () => setPicked(allChosen ? [] : shownIds),
+          }}
+          actions={(t) => <PopMenu label={`Opciones de ${t.name}`} items={rowMenu(t)} />}
+          empty={
+            <EmptyRows
+              title={needle ? "Ninguna etiqueta coincide" : tags.length === 0 ? "Aún no tienes etiquetas" : "No hay etiquetas aquí"}
+              hint={
+                needle
+                  ? "Prueba con otra palabra."
+                  : tags.length === 0
+                    ? "Crea la primera con el botón Nueva etiqueta."
+                    : "Quita el filtro de carpeta o crea una etiqueta nueva."
+              }
+            />
+          }
+        />
+      </TablePanel>
 
       {/* New tag */}
       <Dialog open={modal?.type === "newTag"} title="Nueva etiqueta" onClose={close}>
@@ -442,7 +427,7 @@ export function TagsBoard({
           );
         }}
       />
-    </div>
+    </>
   );
 }
 
