@@ -26,6 +26,37 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
+/* Indeterminate upload bar. */
+@keyframes slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+/* The scrollbars and the focus ring belong to the palette too, not to the browser defaults. */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-lime) 70%, transparent);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 ::selection {
   background: var(--color-lime);
   color: var(--color-ink);

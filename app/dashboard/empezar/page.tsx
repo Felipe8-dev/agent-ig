@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { InstagramIcon, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { activateBot } from "../actions";
@@ -56,7 +57,7 @@ export default async function OnboardingPage(props: PageProps<"/dashboard/empeza
 
       {done ? (
         <section className={`${card} flex flex-col items-center gap-4 px-6 py-12 text-center`}>
-          <span className="grid size-14 place-items-center rounded-full bg-lime text-2xl text-ink">✓</span>
+          <span className="grid size-14 place-items-center rounded-full bg-lime text-ink"><Icon name="check" className="size-7" /></span>
           <h2 className="text-2xl font-semibold">¡Tu bot está activo!</h2>
           <p className="max-w-md text-muted">
             Ya responde los DMs de <span className="text-white">@{account?.username}</span>. Si contestas tú un chat
@@ -105,7 +106,7 @@ export default async function OnboardingPage(props: PageProps<"/dashboard/empeza
             ))}
           </ol>
           <Link href="/dashboard/empezar?paso=3" className={`${btnPrimary} w-fit`}>
-            Listo, ya lo activé →
+            Listo, ya lo activé
           </Link>
         </Step>
       ) : step === 3 && account ? (
@@ -120,13 +121,13 @@ export default async function OnboardingPage(props: PageProps<"/dashboard/empeza
           title="Pruébalo y actívalo"
           description="Escribe como si fueras un cliente. Si algo no te gusta, vuelve al paso anterior y agrega la información que falte."
         >
-          <TestChat botId={bot.id} />
+          <TestChat botId={bot.id} botName={bot.name} />
           <div className="flex flex-wrap items-center gap-3">
             <form action={activateBot.bind(null, bot.id)}>
               <button className={btnPrimary}>Activar mi bot</button>
             </form>
             <Link href="/dashboard/empezar?paso=3" className={btnSecondary}>
-              ← Editar información
+              Editar información
             </Link>
           </div>
         </Step>

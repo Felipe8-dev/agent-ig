@@ -1,0 +1,82 @@
+// One outline icon set for the whole panel (24px grid, 1.6 stroke). Never use emoji or text glyphs as icons.
+const PATHS = {
+  home: "M3.5 10.8 12 3.8l8.5 7V19a1.2 1.2 0 0 1-1.2 1.2H15v-5.7H9v5.7H4.7A1.2 1.2 0 0 1 3.5 19Z",
+  chat: "M4.5 5h15a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-8.2L7 19.8v-3.3H4.5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z",
+  bot: "M12 3.5v2.8M7.5 8.3h9a3 3 0 0 1 3 3v5.2a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-5.2a3 3 0 0 1 3-3Zm1.8 5.2h.01m5.4 0h.01",
+  user: "M12 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6ZM4.5 20.2a7.5 7.5 0 0 1 15 0",
+  search: "M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6Zm5-1.8 4.2 4.2",
+  filter: "M4 6h16M7 12h10m-7 6h4",
+  chevron: "m6 9 6 6 6-6",
+  chevronRight: "m9 6 6 6-6 6",
+  arrowLeft: "M19 12H5m6-6-6 6 6 6",
+  arrowRight: "M5 12h14m-6-6 6 6-6 6",
+  x: "M6 6l12 12M18 6 6 18",
+  check: "m5 12.5 4.5 4.5L19 7.5",
+  pause: "M9 5.5v13m6-13v13",
+  play: "M8 5.5v13l10.5-6.5Z",
+  clock: "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17Zm0-13.5v5l3 2",
+  calendar: "M5 5.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1ZM4 10h16M8.5 3.5v4m7-4v4",
+  tag: "M3.8 12.4V4.8a1 1 0 0 1 1-1h7.6l8 8a1 1 0 0 1 0 1.4l-7.2 7.2a1 1 0 0 1-1.4 0ZM8.3 8.3h.01",
+  file: "M14 3.5H7.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V7ZM14 3.5V7h3.5M9.5 12h5m-5 3h5",
+  upload: "M12 15.5V4.5m0 0L7.5 9M12 4.5 16.5 9M4.5 15v3.5a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V15",
+  trash: "M5 7h14M10 7V4.8a.8.8 0 0 1 .8-.8h2.4a.8.8 0 0 1 .8.8V7m-7.5 0 .7 12a1 1 0 0 0 1 1h5.6a1 1 0 0 0 1-1l.7-12",
+  plug: "M9 3.5v4m6-4v4M6.5 7.5h11v3.8a5.5 5.5 0 0 1-11 0Zm5.5 8.8v4.2",
+  brain:
+    "M9.5 4A3.5 3.5 0 0 0 6 7.5a3.5 3.5 0 0 0-1.5 6A3.5 3.5 0 0 0 9.5 19 2.5 2.5 0 0 0 12 16.5v-11A2.5 2.5 0 0 0 9.5 4Zm5 0A3.5 3.5 0 0 1 18 7.5a3.5 3.5 0 0 1 1.5 6 3.5 3.5 0 0 1-5 5.5 2.5 2.5 0 0 1-2.5-2.5",
+  chip: "M8 6.5h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 16V8A1.5 1.5 0 0 1 8 6.5Zm2.5 3h3v3h-3ZM9.5 3.5v3m5-3v3m-5 11v3m5-3v3M3.5 9.5h3m-3 5h3m11-5h3m-3 5h3",
+  external: "M14 4.5h5.5V10M19.5 4.5l-8 8M18 14v4a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 18V8a1.5 1.5 0 0 1 1.5-1.5H10",
+  verified: "m8.5 12 2.5 2.5 4.5-5M12 3l2.2 1.7 2.8-.1.9 2.6 2.3 1.6-.8 2.7.8 2.7-2.3 1.6-.9 2.6-2.8-.1L12 21l-2.2-1.7-2.8.1-.9-2.6-2.3-1.6.8-2.7-.8-2.7 2.3-1.6.9-2.6 2.8.1Z",
+  logout: "M14 4.5H6.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1H14M10 12h10m-3.5-3.5L20 12l-3.5 3.5",
+  alert: "M12 4 2.8 19.5h18.4ZM12 10v4.5m0 2.5h.01",
+  spark: "M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.3l-1.9-5.5L4.5 10.9 10.1 9Z",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, className = "size-[18px]" }: { name: IconName; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+// Drawn empty state for the inbox: a conversation thread with one reply on its way. Uses the panel's own tones.
+export function InboxIllustration({ className = "h-28 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <rect x="8" y="10" width="92" height="40" rx="12" className="fill-raised" />
+      <rect x="22" y="23" width="52" height="5" rx="2.5" className="fill-line" />
+      <rect x="22" y="33" width="34" height="5" rx="2.5" className="fill-line" />
+      <path d="M26 50v10l12-10Z" className="fill-raised" />
+      <rect x="60" y="58" width="92" height="40" rx="12" className="fill-lime" />
+      <rect x="76" y="71" width="52" height="5" rx="2.5" className="fill-ink" opacity=".55" />
+      <rect x="76" y="81" width="30" height="5" rx="2.5" className="fill-ink" opacity=".55" />
+      <path d="M134 98v10l-12-10Z" className="fill-lime" />
+    </svg>
+  );
+}
+
+export function BotsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <rect x="36" y="30" width="88" height="62" rx="16" className="fill-raised" />
+      <rect x="77" y="12" width="6" height="18" rx="3" className="fill-line" />
+      <circle cx="80" cy="12" r="6" className="fill-lime" />
+      <circle cx="60" cy="58" r="8" className="fill-ink" />
+      <circle cx="100" cy="58" r="8" className="fill-ink" />
+      <circle cx="62" cy="58" r="3" className="fill-lime" />
+      <circle cx="102" cy="58" r="3" className="fill-lime" />
+      <rect x="64" y="76" width="32" height="4" rx="2" className="fill-line" />
+    </svg>
+  );
+}

@@ -31,7 +31,7 @@ export function Example({ text, onUse }: { text: string; onUse: () => void }) {
         <span className="group-open:hidden">Ver ejemplo</span>
         <span className="hidden group-open:inline">Ocultar ejemplo</span>
       </summary>
-      <div className="mt-2 rounded-xl border border-line bg-ink p-3.5">
+      <div className="mt-2 rounded-lg border border-line bg-panel p-3.5">
         <pre className="whitespace-pre-wrap font-sans leading-relaxed text-zinc-300">{text}</pre>
         <button type="button" onClick={onUse} className="mt-3 text-xs font-semibold text-lime hover:underline">
           Usar este ejemplo

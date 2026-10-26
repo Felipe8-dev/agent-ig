@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Icon } from "@/components/icons";
 import { Logo } from "@/components/ui";
 import { TimeZoneCookie } from "@/components/timezone-cookie";
 import { requireUser } from "@/lib/supabase/server";
@@ -9,7 +10,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
   return (
     <div className="flex flex-1">
       <TimeZoneCookie />
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-8 border-r border-line bg-panel/50 p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-8 border-r border-line bg-panel p-4 lg:flex">
         <div className="px-2 pt-1">
           <Logo href="/dashboard" />
         </div>
@@ -17,14 +18,14 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           <NavWithCounts />
         </Suspense>
         <div className="mt-auto">
-          <Suspense fallback={<div className="h-14 rounded-xl bg-raised" />}>
+          <Suspense fallback={<div className="h-10 rounded-lg bg-raised" />}>
             <UserCard />
           </Suspense>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex flex-col gap-3 border-b border-line bg-ink/90 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-10 flex flex-col gap-3 border-b border-line bg-ink px-4 py-3 lg:hidden">
           <div className="flex items-center justify-between">
             <Logo href="/dashboard" />
             <form action={signOut}>
@@ -45,7 +46,7 @@ function NavSkeleton({ horizontal }: { horizontal?: boolean }) {
   return (
     <div className={horizontal ? "flex gap-1" : "flex flex-col gap-1"}>
       {[0, 1, 2, 3].map((i) => (
-        <span key={i} className={`h-9 rounded-xl bg-raised/50 ${horizontal ? "w-24" : ""}`} />
+        <span key={i} className={`h-9 rounded-lg bg-raised/50 ${horizontal ? "w-24" : ""}`} />
       ))}
     </div>
   );
@@ -64,16 +65,16 @@ async function UserCard() {
   const { user } = await requireUser();
   const email = user.email ?? "";
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-ink p-2.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lime text-sm font-semibold uppercase text-ink">
+    <div className="flex items-center gap-3 border-t border-line px-2 pt-4">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-lime ring-1 ring-line">
         {email.slice(0, 1)}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm">{email.split("@")[0]}</span>
-        <form action={signOut}>
-          <button className="text-xs text-muted hover:text-lime">Cerrar sesión</button>
-        </form>
-      </div>
+      <span className="min-w-0 flex-1 truncate text-sm">{email.split("@")[0]}</span>
+      <form action={signOut}>
+        <button className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-white" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <Icon name="logout" className="size-4" />
+        </button>
+      </form>
     </div>
   );
 }

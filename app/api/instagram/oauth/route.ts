@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 function back(request: Request, status: string) {
-  return NextResponse.redirect(new URL(`/dashboard?ig=${status}`, request.url));
+  return NextResponse.redirect(new URL(`/dashboard/cuenta?ig=${status}`, request.url));
 }
 
 export async function GET(request: Request) {

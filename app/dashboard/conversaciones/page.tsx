@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { after } from "next/server";
-import { Avatar, Tag, field } from "@/components/ui";
+import { Icon, InboxIllustration } from "@/components/icons";
+import { Avatar, btnSecondary, field } from "@/components/ui";
 import { customerName, isPaused } from "@/lib/conversations";
 import { profileIsStale, syncStaleProfiles } from "@/lib/customer-profiles";
 import { requireUser } from "@/lib/supabase/server";
 import { formatRelative, getTimeZone, hoursAgo, startOfDay } from "@/lib/time";
 import { ConversationDetail } from "./detail";
+import { FilterBar, type ActiveFilter, type FilterGroup } from "./filter-bar";
 
 const ESTADOS = [
   ["", "Todas"],
@@ -51,10 +53,11 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
   const { supabase } = await requireUser();
   const tz = await getTimeZone();
 
+  // Tags are deliberately not selected here: they live in the customer's profile panel, not in the list rows.
   let query = supabase
     .from("conversations")
     .select(
-      "id, ig_sender_id, customer_name, customer_username, customer_pic, last_sender, last_message_preview, last_message_at, paused_until, profile_fetched_at, conversation_tags(tags(id, name))",
+      "id, ig_sender_id, customer_name, customer_username, customer_pic, last_sender, last_message_preview, last_message_at, paused_until, profile_fetched_at",
     )
     .order("last_message_at", { ascending: false })
     .limit(100);
@@ -96,75 +99,93 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
 
   const hasFilters = Boolean(filters.t || filters.estado || filters.tag || filters.bot || filters.q);
 
+  const labelOf = (list: readonly (readonly [string, string])[], value?: string) =>
+    list.find(([v]) => v === (value ?? ""))?.[1] ?? "";
+  const tagName = tags?.find((t) => t.id === filters.tag)?.name;
+  const botName = bots?.find((b) => b.id === filters.bot)?.name;
+
+  const groups: FilterGroup[] = [
+    {
+      key: "estado",
+      label: "Estado",
+      icon: "chat",
+      options: ESTADOS.map(([value, label]) => ({
+        label,
+        href: hrefWith(filters, { estado: value }),
+        active: (filters.estado ?? "") === value,
+      })),
+    },
+    {
+      key: "t",
+      label: "Fecha",
+      icon: "calendar",
+      options: TIEMPOS.map(([value, label]) => ({
+        label,
+        href: hrefWith(filters, { t: value }),
+        active: (filters.t ?? "") === value,
+      })),
+    },
+    {
+      key: "tag",
+      label: "Etiqueta",
+      icon: "tag",
+      searchable: true,
+      empty: "Aún no hay etiquetas. Créalas desde la ficha de una conversación.",
+      options: (tags ?? []).map((t) => ({
+        label: t.name,
+        href: hrefWith(filters, { tag: filters.tag === t.id ? "" : t.id }),
+        active: filters.tag === t.id,
+      })),
+    },
+    ...(bots && bots.length > 1
+      ? [
+          {
+            key: "bot",
+            label: "Bot",
+            icon: "bot" as const,
+            options: [
+              { label: "Todos", href: hrefWith(filters, { bot: "" }), active: !filters.bot },
+              ...bots.map((b) => ({
+                label: b.name,
+                href: hrefWith(filters, { bot: b.id }),
+                active: filters.bot === b.id,
+              })),
+            ],
+          },
+        ]
+      : []),
+  ];
+
+  const activeFilters: ActiveFilter[] = [
+    filters.estado && { group: "estado", label: labelOf(ESTADOS, filters.estado), clearHref: hrefWith(filters, { estado: "" }) },
+    filters.t && { group: "t", label: labelOf(TIEMPOS, filters.t), clearHref: hrefWith(filters, { t: "" }) },
+    filters.tag && tagName && { group: "tag", label: tagName, clearHref: hrefWith(filters, { tag: "" }) },
+    filters.bot && botName && { group: "bot", label: botName, clearHref: hrefWith(filters, { bot: "" }) },
+  ].filter((f): f is ActiveFilter => Boolean(f));
+
   return (
     <main className="flex min-h-0 flex-1">
       <section
         className={`${filters.c ? "hidden lg:flex" : "flex"} w-full flex-col border-r border-line lg:sticky lg:top-0 lg:h-screen lg:w-[400px] lg:shrink-0`}
       >
         <div className="flex flex-col gap-3 border-b border-line p-4">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-semibold tracking-tight">Conversaciones</h1>
-            {hasFilters && (
-              <Link href={hrefWith({ c: filters.c }, {})} className="text-xs text-muted hover:text-lime">
-                Limpiar filtros
-              </Link>
-            )}
-          </div>
+          <h1 className="text-xl font-semibold tracking-tight">Conversaciones</h1>
 
-          <form action="/dashboard/conversaciones" className="flex gap-2">
+          <form action="/dashboard/conversaciones" role="search" className="relative">
             {(["t", "estado", "tag", "bot"] as const).map((k) =>
               filters[k] ? <input key={k} type="hidden" name={k} value={filters[k]} /> : null,
             )}
+            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
               name="q"
               defaultValue={filters.q}
+              aria-label="Buscar conversaciones"
               placeholder="Buscar por nombre, @usuario o mensaje"
-              className={`${field} py-2`}
+              className={`${field} py-2 pl-9`}
             />
           </form>
 
-          <FilterRow label="Estado">
-            {ESTADOS.map(([value, label]) => (
-              <Chip key={value} href={hrefWith(filters, { estado: value })} active={(filters.estado ?? "") === value}>
-                {label}
-              </Chip>
-            ))}
-          </FilterRow>
-
-          <FilterRow label="Fecha">
-            {TIEMPOS.map(([value, label]) => (
-              <Chip key={value} href={hrefWith(filters, { t: value })} active={(filters.t ?? "") === value}>
-                {label}
-              </Chip>
-            ))}
-          </FilterRow>
-
-          {tags?.length ? (
-            <FilterRow label="Etiquetas">
-              {tags.map((t) => (
-                <Chip
-                  key={t.id}
-                  href={hrefWith(filters, { tag: filters.tag === t.id ? "" : t.id })}
-                  active={filters.tag === t.id}
-                >
-                  {t.name}
-                </Chip>
-              ))}
-            </FilterRow>
-          ) : null}
-
-          {bots && bots.length > 1 ? (
-            <FilterRow label="Bot">
-              <Chip href={hrefWith(filters, { bot: "" })} active={!filters.bot}>
-                Todos
-              </Chip>
-              {bots.map((b) => (
-                <Chip key={b.id} href={hrefWith(filters, { bot: b.id })} active={filters.bot === b.id}>
-                  {b.name}
-                </Chip>
-              ))}
-            </FilterRow>
-          ) : null}
+          <FilterBar groups={groups} active={activeFilters} clearAllHref={hrefWith({ c: filters.c }, {})} />
         </div>
 
         <div className="flex-1 overflow-y-auto">
@@ -173,45 +194,44 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
               {conversations.map((c) => {
                 const name = customerName(c);
                 const paused = isPaused(c.paused_until);
-                const convTags = (c.conversation_tags as unknown as { tags: { id: string; name: string } | null }[])
-                  .map((ct) => ct.tags)
-                  .filter((t): t is { id: string; name: string } => Boolean(t));
+                const waiting = c.last_sender === "customer";
                 const selected = filters.c === c.id;
                 return (
                   <li key={c.id}>
                     <Link
                       href={hrefWith(filters, { c: c.id })}
+                      aria-current={selected ? "true" : undefined}
                       className={`flex gap-3 border-b border-line/60 px-4 py-3.5 transition ${
-                        selected ? "bg-lime/[0.07]" : "hover:bg-raised/50"
+                        selected ? "bg-raised" : "hover:bg-raised/50"
                       }`}
                     >
                       <Avatar src={c.customer_pic} name={name} size="size-11" />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex items-center justify-between gap-2">
-                          <span className={`truncate text-sm ${c.last_sender === "customer" ? "font-semibold" : "font-medium"}`}>
-                            {name}
+                          <span className={`truncate text-sm ${waiting ? "font-semibold" : "font-medium"}`}>{name}</span>
+                          <span className="flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-muted">
+                            {paused && (
+                              <span title="Bot en pausa" className="inline-flex">
+                                <Icon name="pause" className="size-3" />
+                                <span className="sr-only">Bot en pausa</span>
+                              </span>
+                            )}
+                            {formatRelative(c.last_message_at, tz)}
                           </span>
-                          <span className="shrink-0 text-xs text-muted">{formatRelative(c.last_message_at, tz)}</span>
                         </span>
                         <span className="flex items-center gap-2">
-                          <span
-                            className={`truncate text-xs ${c.last_sender === "customer" ? "text-zinc-200" : "text-muted"}`}
-                          >
+                          <span className={`truncate text-sm ${waiting ? "text-zinc-200" : "text-muted"}`}>
                             {c.last_sender === "bot" ? "Bot: " : c.last_sender === "owner" ? "Tú: " : ""}
                             {c.last_message_preview}
                           </span>
-                          {c.last_sender === "customer" && <span className="ml-auto size-2 shrink-0 rounded-full bg-lime" />}
+                          {waiting && (
+                            <span
+                              className="ml-auto size-2 shrink-0 rounded-full bg-lime"
+                              role="img"
+                              aria-label="Sin responder"
+                            />
+                          )}
                         </span>
-                        {(paused || convTags.length > 0) && (
-                          <span className="mt-1 flex flex-wrap items-center gap-1">
-                            {paused && (
-                              <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] text-zinc-300">⏸ En pausa</span>
-                            )}
-                            {convTags.map((t) => (
-                              <Tag key={t.id} name={t.name} />
-                            ))}
-                          </span>
-                        )}
                       </span>
                     </Link>
                   </li>
@@ -219,9 +239,22 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
               })}
             </ul>
           ) : (
-            <p className="px-6 py-14 text-center text-sm text-muted">
-              {hasFilters ? "Ninguna conversación coincide con los filtros." : "Aún no hay conversaciones."}
-            </p>
+            <div className="flex flex-col items-center gap-4 px-6 py-14 text-center">
+              <InboxIllustration />
+              <div className="flex flex-col gap-1">
+                <p className="font-medium">{hasFilters ? "Nada coincide con esos filtros" : "Aún no hay conversaciones"}</p>
+                <p className="text-sm text-muted">
+                  {hasFilters
+                    ? "Prueba con otra combinación o quita algún filtro."
+                    : "Cuando un cliente te escriba por Instagram, su chat aparecerá aquí."}
+                </p>
+              </div>
+              {hasFilters && (
+                <Link href={hrefWith({ c: filters.c }, {})} className={btnSecondary}>
+                  Quitar filtros
+                </Link>
+              )}
+            </div>
           )}
         </div>
       </section>
@@ -230,35 +263,17 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         {filters.c ? (
           <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
         ) : (
-          <div className="m-auto flex max-w-xs flex-col items-center gap-3 p-8 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-raised text-2xl text-lime">💬</span>
-            <p className="font-medium">Selecciona una conversación</p>
-            <p className="text-sm text-muted">Verás los mensajes, el perfil del cliente y podrás pausar el bot o etiquetarla.</p>
+          <div className="m-auto flex max-w-xs flex-col items-center gap-4 p-8 text-center">
+            <InboxIllustration />
+            <div className="flex flex-col gap-1">
+              <p className="font-medium">Selecciona una conversación</p>
+              <p className="text-sm text-muted">
+                Verás los mensajes, el perfil del cliente y podrás pausar el bot o etiquetarla.
+              </p>
+            </div>
           </div>
         )}
       </section>
     </main>
-  );
-}
-
-function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">{label}</span>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
-    </div>
-  );
-}
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className={`rounded-full border px-2.5 py-1 text-xs transition ${
-        active ? "border-lime bg-lime text-ink" : "border-line text-muted hover:border-zinc-600 hover:text-white"
-      }`}
-    >
-      {children}
-    </Link>
   );
 }

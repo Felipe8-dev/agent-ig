@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Avatar, Tag, btnPrimary, btnSecondary, card, field } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Avatar, Tag, btnPrimary, btnSecondary, field } from "@/components/ui";
 import { PAUSE_FOREVER_YEAR, customerName, isPaused } from "@/lib/conversations";
 import { requireUser } from "@/lib/supabase/server";
 import { formatDateTime, formatTime } from "@/lib/time";
@@ -65,8 +66,12 @@ export async function ConversationDetail({
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:h-screen">
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <Link href={backHref} className="text-muted hover:text-lime lg:hidden" aria-label="Volver">
-          ←
+        <Link
+          href={backHref}
+          className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-white lg:hidden"
+          aria-label="Volver a la lista"
+        >
+          <Icon name="arrowLeft" className="size-[18px]" />
         </Link>
         <Avatar src={c.customer_pic} name={name} size="size-10" />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -77,11 +82,12 @@ export async function ConversationDetail({
           </span>
         </div>
         <span
-          className={`hidden shrink-0 rounded-full px-2.5 py-1 text-xs font-medium sm:inline ${
-            paused ? "bg-raised text-zinc-300" : "bg-lime/10 text-lime"
+          className={`hidden shrink-0 items-center gap-1.5 text-xs font-medium sm:inline-flex ${
+            paused ? "text-muted" : "text-lime"
           }`}
         >
-          {paused ? "⏸ Bot en pausa" : "● Bot respondiendo"}
+          {paused ? <Icon name="pause" className="size-3.5" /> : <span className="size-1.5 rounded-full bg-lime" />}
+          {paused ? "Bot en pausa" : "Bot respondiendo"}
         </span>
       </header>
 
@@ -89,8 +95,8 @@ export async function ConversationDetail({
         <div className="flex min-w-0 flex-1 flex-col">
           <details className="group border-b border-line xl:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm text-lime">
-              <span>Ver usuario y opciones</span>
-              <span className="transition group-open:rotate-180">⌄</span>
+              <span>Ver ficha del cliente</span>
+              <Icon name="chevron" className="size-4 transition group-open:rotate-180" />
             </summary>
             <div className="px-4 pb-4">{profile}</div>
           </details>
@@ -103,7 +109,7 @@ export async function ConversationDetail({
                 return (
                   <li key={m.id} className="flex flex-col gap-2">
                     {newDay && (
-                      <span className="my-2 self-center rounded-full bg-raised px-3 py-1 text-[11px] text-muted first-letter:uppercase">
+                      <span className="my-2 self-center text-xs text-muted first-letter:uppercase">
                         {dayKey(m.created_at)}
                       </span>
                     )}
@@ -117,7 +123,7 @@ export async function ConversationDetail({
                       }`}
                     >
                       <span className="whitespace-pre-wrap">{m.content}</span>
-                      <span className="text-[11px] opacity-60">
+                      <span className="text-[11px] opacity-70">
                         {m.role === "assistant" && (m.from_owner ? "Tú · " : "Bot · ")}
                         {formatTime(m.created_at, tz)}
                       </span>
@@ -129,7 +135,7 @@ export async function ConversationDetail({
           </div>
         </div>
 
-        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-line p-4 xl:block">{profile}</aside>
+        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-line p-5 xl:block">{profile}</aside>
       </div>
     </div>
   );
@@ -170,21 +176,22 @@ function ProfilePanel({
   const unusedTags = allTags.filter((t) => !tags.some((x) => x.id === t.id));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col items-center gap-3 text-center">
         <Avatar src={c.customer_pic} name={name} size="size-20" />
-        <div className="flex flex-col">
-          <span className="font-semibold">
-            {name} {c.customer_verified && <span className="text-sky-400" title="Verificado">✓</span>}
+        <div className="flex flex-col items-center gap-0.5">
+          <span className="flex items-center gap-1.5 font-semibold">
+            {name}
+            {c.customer_verified && <Icon name="verified" className="size-4 text-sky-400" />}
           </span>
           {c.customer_username && (
             <a
               href={`https://instagram.com/${c.customer_username}`}
               target="_blank"
               rel="noreferrer"
-              className="text-sm text-lime hover:underline"
+              className="inline-flex items-center gap-1 text-sm text-lime hover:underline"
             >
-              @{c.customer_username} ↗
+              @{c.customer_username} <Icon name="external" className="size-3.5" />
             </a>
           )}
         </div>
@@ -196,14 +203,14 @@ function ProfilePanel({
         <Fact label="Lo sigues" value={yesNo(c.you_follow_customer)} />
       </dl>
 
-      <dl className={`${card} flex flex-col divide-y divide-line text-sm`}>
+      <dl className="flex flex-col text-sm">
         {botName && <Row label="Bot" value={botName} />}
         <Row label="Mensajes" value={String(messageCount)} />
         {firstMessageAt && <Row label="Primer mensaje" value={formatDateTime(firstMessageAt, tz)} />}
       </dl>
 
-      <section className="flex flex-col gap-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-zinc-500">Bot en este chat</h3>
+      <section className="flex flex-col gap-2.5">
+        <h3 className="text-sm font-medium">Bot en este chat</h3>
         {paused ? (
           <>
             <p className="text-sm text-muted">
@@ -211,7 +218,9 @@ function ProfilePanel({
               respondes desde Instagram.
             </p>
             <form action={resumeConversation.bind(null, c.id)}>
-              <button className={`${btnPrimary} w-full`}>▶ Reanudar bot</button>
+              <button className={`${btnPrimary} w-full`}>
+                <Icon name="play" className="size-4" /> Reanudar bot
+              </button>
             </form>
           </>
         ) : (
@@ -219,30 +228,36 @@ function ProfilePanel({
             <p className="text-sm text-muted">El bot está respondiendo. Páusalo si quieres atender tú a este cliente.</p>
             <div className="grid grid-cols-2 gap-2">
               <form action={pauseConversation.bind(null, c.id, 12)}>
-                <button className={`${btnSecondary} w-full px-2`}>⏸ 12 horas</button>
+                <button className={`${btnSecondary} w-full px-2`}>
+                  <Icon name="pause" className="size-4" /> 12 horas
+                </button>
               </form>
               <form action={pauseConversation.bind(null, c.id, null)}>
-                <button className={`${btnSecondary} w-full px-2`}>⏸ Siempre</button>
+                <button className={`${btnSecondary} w-full px-2`}>
+                  <Icon name="pause" className="size-4" /> Siempre
+                </button>
               </form>
             </div>
           </>
         )}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-zinc-500">Etiquetas</h3>
-        {tags.length > 0 && (
+      <section className="flex flex-col gap-2.5">
+        <h3 className="text-sm font-medium">Etiquetas</h3>
+        {tags.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {tags.map((t) => (
               <Tag key={t.id} name={t.name}>
                 <form action={removeTag.bind(null, c.id, t.id)} className="contents">
-                  <button className="opacity-60 hover:opacity-100" aria-label={`Quitar ${t.name}`}>
-                    ×
+                  <button className="text-muted transition hover:text-white" aria-label={`Quitar ${t.name}`}>
+                    <Icon name="x" className="size-3.5" />
                   </button>
                 </form>
               </Tag>
             ))}
           </div>
+        ) : (
+          <p className="text-sm text-muted">Sin etiquetas todavía.</p>
         )}
         <form action={addTag.bind(null, c.id)} className="flex gap-2">
           <input
@@ -250,6 +265,7 @@ function ProfilePanel({
             list={`tags-${c.id}`}
             required
             maxLength={30}
+            aria-label="Nueva etiqueta"
             placeholder="Ej: cliente VIP, pedido, reclamo"
             className={`${field} py-2`}
           />
@@ -267,16 +283,16 @@ function ProfilePanel({
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-xl border border-line bg-ink px-2 py-2.5">
-      <dd className="font-semibold">{value}</dd>
-      <dt className="text-[11px] text-muted">{label}</dt>
+    <div className="flex flex-col gap-0.5">
+      <dd className="font-semibold tabular-nums">{value}</dd>
+      <dt className="text-xs text-muted">{label}</dt>
     </div>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+    <div className="flex items-center justify-between gap-3 border-b border-line/60 py-2.5 first:pt-0">
       <dt className="text-muted">{label}</dt>
       <dd className="truncate text-right">{value}</dd>
     </div>

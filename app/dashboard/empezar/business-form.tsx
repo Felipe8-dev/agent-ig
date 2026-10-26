@@ -24,7 +24,7 @@ export function BusinessForm({ accountId, defaultContext }: { accountId: string;
       <Example text={EXAMPLES.context} onUse={() => fill(ref.current, EXAMPLES.context, "\n\n")} />
       <div className="flex items-center gap-3">
         <button disabled={pending} className={btnPrimary}>
-          {pending ? "Guardando..." : "Guardar y probar →"}
+          {pending ? "Guardando..." : "Guardar y probar"}
         </button>
         {state?.error && <p className="text-sm text-red-400">{state.error}</p>}
       </div>
