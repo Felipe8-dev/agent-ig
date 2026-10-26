@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import type { TagFolder, TagItem } from "@/lib/tags";
 import { applyTag, removeTag } from "../actions";
@@ -16,15 +16,17 @@ export function TagPicker({
   tags,
   folders,
   appliedIds,
+  onChange,
 }: {
   conversationId: string;
   tags: TagItem[];
   folders: TagFolder[];
   appliedIds: string[];
+  /** Called once a tag was added or removed, so a sheet that holds its own copy of the data can read it again. */
+  onChange?: () => void;
 }) {
-  const [applied, setApplied] = useOptimistic(appliedIds, (cur, change: { id: string; on: boolean }) =>
-    change.on ? [...cur, change.id] : cur.filter((x) => x !== change.id),
-  );
+  // Kept in state (not optimistic): a sheet that is not re-rendered by the server would otherwise snap back to the old tags.
+  const [applied, setApplied] = useState(appliedIds);
   const [, start] = useTransition();
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const [term, setTerm] = useState("");
@@ -78,9 +80,15 @@ export function TagPicker({
   ].filter((g) => g.items.length > 0);
 
   function toggleTag(tag: TagItem, next: boolean) {
+    const before = applied;
+    setApplied(next ? [...before, tag.id] : before.filter((x) => x !== tag.id));
     start(async () => {
-      setApplied({ id: tag.id, on: next });
-      await (next ? applyTag(conversationId, tag.id) : removeTag(conversationId, tag.id));
+      try {
+        await (next ? applyTag(conversationId, tag.id) : removeTag(conversationId, tag.id));
+        onChange?.();
+      } catch {
+        setApplied(before);
+      }
     });
   }
 

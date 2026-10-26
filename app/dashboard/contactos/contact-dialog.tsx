@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
 import { Icon, type IconName } from "@/components/icons";
-import { PopMenu } from "@/components/pop-menu";
 import { Spinner } from "@/components/spinner";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { pauseConversation, resumeConversation } from "../actions";
@@ -47,7 +45,6 @@ const times = (n: number) => `${n.toLocaleString("es")} ${n === 1 ? "vez" : "vec
 
 function Sheet({ card, onClose, onReload }: { card: ContactCard; onClose: () => void; onReload: () => void }) {
   const [busy, start] = useTransition();
-  const router = useRouter();
 
   // Pausing or resuming the bot in this chat, then reading the sheet again so the state shown is the real one.
   function toggleBot() {
@@ -83,12 +80,8 @@ function Sheet({ card, onClose, onReload }: { card: ContactCard; onClose: () => 
             {card.botState}
           </Fact>
           <Fact icon="clock">{card.lastAt ? `Último mensaje: ${card.lastAt}` : "Sin mensajes"}</Fact>
-          <Fact icon="idcard">{card.igId}</Fact>
           <Fact icon="users">
             {card.followers != null ? `${card.followers.toLocaleString("es")} seguidores` : "Seguidores sin datos"}
-          </Fact>
-          <Fact icon="userPlus">
-            {[card.followsYou ? "Te sigue" : "No te sigue", card.youFollow ? "Lo sigues" : "No lo sigues"].join(" · ")}
           </Fact>
           {card.username && (
             <li>
@@ -98,9 +91,7 @@ function Sheet({ card, onClose, onReload }: { card: ContactCard; onClose: () => 
                 rel="noreferrer"
                 className="flex items-center gap-3 font-medium text-limetext hover:underline"
               >
-                <span className="ig-bg grid size-5 shrink-0 place-items-center rounded-md text-[#fff]">
-                  <Icon name="external" className="size-3" />
-                </span>
+                <Icon name="instagram" className="size-[18px] shrink-0" />
                 {card.username}
               </a>
             </li>
@@ -120,15 +111,6 @@ function Sheet({ card, onClose, onReload }: { card: ContactCard; onClose: () => 
             {card.verified && <Icon name="verified" className="size-5 shrink-0 text-sky-400" />}
           </h2>
           <div className="flex shrink-0 items-center gap-1">
-            <PopMenu
-              label="Más opciones del contacto"
-              items={[
-                { label: "Ver la ficha completa", icon: "users", onSelect: () => router.push(`/dashboard/contactos/${card.id}`) },
-                ...(card.username
-                  ? [{ label: "Abrir en Instagram", icon: "external" as const, onSelect: () => window.open(`https://instagram.com/${card.username}`, "_blank") }]
-                  : []),
-              ]}
-            />
             <button
               type="button"
               onClick={onClose}
@@ -141,7 +123,7 @@ function Sheet({ card, onClose, onReload }: { card: ContactCard; onClose: () => 
         </div>
 
         <Block title="Etiquetas">
-          <TagPicker conversationId={card.id} tags={card.tags} folders={card.folders} appliedIds={card.appliedIds} />
+          <TagPicker conversationId={card.id} tags={card.tags} folders={card.folders} appliedIds={card.appliedIds} onChange={onReload} />
         </Block>
 
         <Block title="Llegó por">
@@ -164,26 +146,13 @@ function Sheet({ card, onClose, onReload }: { card: ContactCard; onClose: () => 
           </dl>
         </Block>
 
-        <Block title="Datos del perfil">
+        <Block title="Datos del perfil" last>
           <div className="grid gap-2 sm:grid-cols-2">
             <Box label="Nombre" value={card.name} />
             <Box label="Usuario" value={card.username ? `@${card.username}` : "—"} />
           </div>
         </Block>
 
-        {card.recent.length > 0 && (
-          <Block title="Últimos mensajes" last>
-            <ul className="flex flex-col gap-1.5">
-              {card.recent.map((m) => (
-                <li key={m.id} className="flex items-start gap-3 rounded-xl bg-raised px-3.5 py-2.5 text-sm">
-                  <span className="mt-0.5 w-14 shrink-0 text-xs font-medium text-muted">{m.who}</span>
-                  <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap">{m.content}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted">{m.at}</span>
-                </li>
-              ))}
-            </ul>
-          </Block>
-        )}
       </div>
     </div>
   );
