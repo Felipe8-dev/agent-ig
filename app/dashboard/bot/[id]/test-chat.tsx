@@ -128,7 +128,7 @@ export function TestChat({ botId, botName = "Tu bot" }: { botId: string; botName
                   <div className="flex flex-col gap-1">
                     <p className="text-sm font-medium">Escribe como si fueras un cliente</p>
                     <p className="text-xs leading-relaxed text-muted">
-                      <span className="text-lime">{botName}</span> responderá con lo que sabe de tu negocio. Tú harás de
+                      <span className="text-limetext">{botName}</span> responderá con lo que sabe de tu negocio. Tú harás de
                       cliente de prueba.
                     </p>
                   </div>
@@ -205,7 +205,7 @@ export function TestChat({ botId, botName = "Tu bot" }: { botId: string; botName
                 maxLength={2000}
                 aria-label="Mensaje del cliente de prueba"
                 placeholder="Escribe como cliente…"
-                className="h-10 min-w-0 flex-1 rounded-full border border-line bg-panel px-4 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-lime/70"
+                className="h-10 min-w-0 flex-1 rounded-full border border-line bg-panel px-4 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-limetext/70"
               />
               <button
                 disabled={pending || !input.trim()}

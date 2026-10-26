@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
 import { InstagramIcon, Tag, btnPrimary, btnSecondary } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { deleteTag, disconnectInstagram, signOut } from "../actions";
@@ -33,7 +34,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-8 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-raised text-xl font-semibold uppercase text-lime ring-1 ring-line">
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-raised text-xl font-semibold uppercase text-limetext ring-1 ring-line">
           {email.slice(0, 1)}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -44,9 +45,9 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           </p>
         </div>
         <form action={signOut}>
-          <button className={btnSecondary}>
+          <SubmitButton className={btnSecondary}>
             <Icon name="logout" className="size-4" /> Cerrar sesión
-          </button>
+          </SubmitButton>
         </form>
       </header>
 
@@ -54,7 +55,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
         <p
           role="status"
           className={`flex items-start gap-3 rounded-lg px-4 py-3 text-sm ${
-            status.ok ? "bg-lime/10 text-lime" : "bg-red-950/40 text-red-300"
+            status.ok ? "bg-lime/10 text-limetext" : "bg-red-950/40 text-red-300"
           }`}
         >
           <Icon name={status.ok ? "check" : "alert"} className="mt-0.5" />
@@ -80,7 +81,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
                     href={`https://instagram.com/${a.username}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-1.5 truncate font-medium hover:text-lime"
+                    className="flex items-center gap-1.5 truncate font-medium hover:text-limetext"
                   >
                     @{a.username} <Icon name="external" className="size-3.5 text-muted" />
                   </a>
@@ -96,7 +97,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
                   )}
                 </div>
                 <form action={disconnectInstagram.bind(null, a.id)}>
-                  <button className="text-sm text-muted transition hover:text-red-400">Desconectar</button>
+                  <SubmitButton className="text-sm text-muted transition hover:text-red-400">Desconectar</SubmitButton>
                 </form>
               </li>
             ))}
@@ -136,9 +137,9 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
                     {(t.conversation_tags as unknown as { count: number }[])[0]?.count ?? 0}
                   </span>
                   <form action={deleteTag.bind(null, t.id)} className="contents">
-                    <button className="text-muted transition hover:text-white" aria-label={`Borrar ${t.name}`}>
+                    <SubmitButton className="text-muted transition hover:text-white" aria-label={`Borrar ${t.name}`}>
                       <Icon name="x" className="size-3.5" />
-                    </button>
+                    </SubmitButton>
                   </form>
                 </Tag>
               </li>
@@ -152,7 +153,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
       <Section title="Tus datos" description="">
         <p className="text-sm text-muted">
           Para borrar tu cuenta y todos tus datos, sigue los pasos en{" "}
-          <Link href="/eliminar-datos" className="text-lime hover:underline">
+          <Link href="/eliminar-datos" className="text-limetext hover:underline">
             Eliminar datos
           </Link>
           .

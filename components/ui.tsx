@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const field =
-  "w-full rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none transition focus:border-lime/70 focus:ring-2 focus:ring-lime/20";
+  "w-full rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none transition focus:border-limetext/70 focus:ring-2 focus:ring-limetext/20";
 
 export const btnPrimary =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-lime px-4 py-2.5 text-sm font-semibold text-onlime transition hover:bg-lime-dim disabled:cursor-not-allowed disabled:opacity-60";
@@ -23,7 +23,7 @@ export function Logo({ href = "/" }: { href?: string }) {
         </svg>
       </span>
       <span>
-        Agent<span className="text-lime">IG</span>
+        Agent<span className="text-limetext">IG</span>
       </span>
     </Link>
   );
@@ -47,7 +47,7 @@ export function Avatar({ src, name, size = "size-10" }: { src?: string | null; n
   }
   return (
     <span
-      className={`${size} grid shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-lime ring-1 ring-line`}
+      className={`${size} grid shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-limetext ring-1 ring-line`}
     >
       {name.replace(/^@/, "").slice(0, 1)}
     </span>
@@ -56,7 +56,7 @@ export function Avatar({ src, name, size = "size-10" }: { src?: string | null; n
 
 export function StatusPill({ active, on = "Activo", off = "Pausado" }: { active: boolean; on?: string; off?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${active ? "text-lime" : "text-muted"}`}>
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${active ? "text-limetext" : "text-muted"}`}>
       <span className={`size-1.5 rounded-full ${active ? "bg-lime" : "bg-zinc-600"}`} />
       {active ? on : off}
     </span>

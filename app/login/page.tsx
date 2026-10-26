@@ -30,7 +30,7 @@ export default function LoginPage() {
         <Logo />
         <div className="relative flex flex-col gap-8">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">
-            Mientras tú atiendes tu negocio, <span className="text-lime">tu bot atiende tus DMs.</span>
+            Mientras tú atiendes tu negocio, <span className="text-limetext">tu bot atiende tus DMs.</span>
           </h2>
           <ul className="flex flex-col gap-3">
             {perks.map((p) => (
@@ -112,7 +112,7 @@ function AuthForm() {
   if (status.kind === "sent") {
     return (
       <div className="flex w-full max-w-sm flex-col items-center gap-4 text-center">
-        <span className="grid size-14 place-items-center rounded-2xl bg-lime/10 text-lime">
+        <span className="grid size-14 place-items-center rounded-2xl bg-lime/10 text-limetext">
           <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <path d="m3 7 9 6 9-6" />
@@ -123,7 +123,7 @@ function AuthForm() {
           Enviamos un enlace de acceso a <span className="text-white">{email}</span>. Ábrelo para entrar
           {mode === "signup" && "; luego podrás crear tu contraseña"}.
         </p>
-        <button type="button" onClick={() => setStatus({ kind: "idle" })} className="text-sm text-lime hover:underline">
+        <button type="button" onClick={() => setStatus({ kind: "idle" })} className="text-sm text-limetext hover:underline">
           Usar otro correo
         </button>
       </div>

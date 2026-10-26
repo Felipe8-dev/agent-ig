@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { BotsIllustration, Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
+import { LinkSpinner } from "@/components/link-spinner";
 import { StatusPill, btnPrimary } from "@/components/ui";
 import { PROVIDERS, isProvider } from "@/lib/providers";
 import { requireUser } from "@/lib/supabase/server";
@@ -27,9 +29,9 @@ export default async function BotsPage() {
           <p className="text-muted">Cada cuenta de Instagram puede tener un bot activo a la vez.</p>
         </div>
         <form action={createBot}>
-          <button className={btnPrimary}>
+          <SubmitButton className={btnPrimary}>
             <Icon name="spark" className="size-4" /> Crear bot
-          </button>
+          </SubmitButton>
         </form>
       </header>
 
@@ -55,11 +57,12 @@ export default async function BotsPage() {
                 return (
                   <tr key={b.id} className="border-b border-line/60 transition hover:bg-raised/40">
                     <td className="py-3.5 pr-4">
-                      <Link href={`/dashboard/bot/${b.id}`} className="flex items-center gap-3 font-medium hover:text-lime">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-lime ring-1 ring-line">
+                      <Link href={`/dashboard/bot/${b.id}`} className="flex items-center gap-3 font-medium hover:text-limetext">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-limetext ring-1 ring-line">
                           {b.name.replace(/^@/, "").slice(0, 1)}
                         </span>
                         {b.name}
+                        <LinkSpinner reserve={false} />
                       </Link>
                     </td>
                     <td className="px-4 py-3.5 text-muted">{account ? `@${account.username}` : "—"}</td>
@@ -74,7 +77,7 @@ export default async function BotsPage() {
                     </td>
                     <td className="px-4 py-3.5 text-right tabular-nums">
                       {count > 0 ? (
-                        <Link href={`/dashboard/conversaciones?bot=${b.id}`} className="hover:text-lime">
+                        <Link href={`/dashboard/conversaciones?bot=${b.id}`} className="hover:text-limetext">
                           {count}
                         </Link>
                       ) : (
@@ -88,6 +91,7 @@ export default async function BotsPage() {
                         className="inline-flex items-center gap-1 text-sm text-muted transition hover:text-white"
                       >
                         Configurar <Icon name="chevronRight" className="size-3.5" />
+                        <LinkSpinner reserve={false} />
                       </Link>
                     </td>
                   </tr>

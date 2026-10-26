@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState, useTransition } from "react";
 import { Icon, type IconName } from "@/components/icons";
+import { Spinner } from "@/components/spinner";
 import { btnPrimary, field } from "@/components/ui";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { EXAMPLES, Example, fill } from "@/components/examples";
@@ -162,7 +163,7 @@ export function BotForm({
                 {Object.entries(REPLY_LENGTHS).map(([id, r]) => (
                   <label
                     key={id}
-                    className="flex cursor-pointer flex-col gap-0.5 rounded-lg border border-line bg-panel px-3.5 py-2.5 transition hover:border-zinc-600 has-[:checked]:border-lime/70 has-[:checked]:bg-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-lime/30"
+                    className="flex cursor-pointer flex-col gap-0.5 rounded-lg border border-line bg-panel px-3.5 py-2.5 transition hover:border-zinc-600 has-[:checked]:border-limetext/70 has-[:checked]:bg-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-limetext/30"
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
                       <input
@@ -253,7 +254,7 @@ export function BotForm({
                 <span className="text-sm text-muted">Apágalo cuando quieras responder tú.</span>
               </span>
               <input type="checkbox" name="active" defaultChecked={bot.active} className="peer sr-only" />
-              <span className="relative h-6 w-11 shrink-0 rounded-full bg-zinc-700 transition after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:bg-lime peer-checked:after:translate-x-5 peer-checked:after:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-lime/40" />
+              <span className="relative h-6 w-11 shrink-0 rounded-full bg-zinc-700 transition after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:bg-lime peer-checked:after:translate-x-5 peer-checked:after:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-limetext/40" />
             </label>
           </Group>
 
@@ -264,19 +265,31 @@ export function BotForm({
               disabled={deleting}
               className="w-fit rounded-lg border border-red-900 px-4 py-2 text-sm font-medium text-red-400 transition hover:bg-red-950/60 disabled:opacity-60"
             >
-              {deleting ? "Eliminando..." : "Eliminar bot"}
+              {deleting ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner /> Eliminando…
+                </span>
+              ) : (
+                "Eliminar bot"
+              )}
             </button>
           </Group>
         </div>
 
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
           <button disabled={pending} className={btnPrimary}>
-            {pending ? "Guardando..." : "Guardar cambios"}
+            {pending ? (
+              <>
+                <Spinner /> Guardando…
+              </>
+            ) : (
+              "Guardar cambios"
+            )}
           </button>
           <div aria-live="polite" className="text-sm">
             {state?.error && <p className="text-red-400">{state.error}</p>}
             {state?.ok && (
-              <p className="flex items-center gap-1.5 text-lime">
+              <p className="flex items-center gap-1.5 text-limetext">
                 <Icon name="check" className="size-4" /> Cambios guardados
               </p>
             )}

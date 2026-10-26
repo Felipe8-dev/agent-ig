@@ -69,7 +69,7 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
           upload(e.dataTransfer.files[0]);
         }}
         className={`relative flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-8 text-center transition ${
-          dragging ? "border-lime bg-lime/5" : "border-zinc-700 bg-panel hover:border-zinc-500"
+          dragging ? "border-limetext bg-lime/5" : "border-zinc-700 bg-panel hover:border-zinc-500"
         }`}
       >
         <input
@@ -81,7 +81,7 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
           aria-label="Subir documento"
           className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-progress"
         />
-        <Icon name="upload" className={`size-6 ${dragging ? "text-lime" : "text-muted"}`} />
+        <Icon name="upload" className={`size-6 ${dragging ? "text-limetext" : "text-muted"}`} />
         {uploading ? (
           <div className="flex w-full max-w-xs flex-col items-center gap-2" role="status">
             <p className="max-w-full truncate text-sm font-medium">Leyendo “{uploading}”…</p>
@@ -93,7 +93,7 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
         ) : (
           <div className="flex flex-col gap-1">
             <p className="text-sm">
-              <span className="font-medium text-lime">Elige un archivo</span>
+              <span className="font-medium text-limetext">Elige un archivo</span>
               <span className="text-zinc-300"> o arrástralo aquí</span>
             </p>
             <p className="text-xs text-muted">Catálogos, preguntas frecuentes o políticas · PDF, TXT, MD o CSV · máx. 4 MB</p>
@@ -104,7 +104,7 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
       {message && (
         <p
           role={message.ok ? "status" : "alert"}
-          className={`flex items-start gap-2 text-sm ${message.ok ? "text-lime" : "text-red-400"}`}
+          className={`flex items-start gap-2 text-sm ${message.ok ? "text-limetext" : "text-red-400"}`}
         >
           <Icon name={message.ok ? "check" : "alert"} className="mt-0.5 size-4" />
           {message.text}

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/icons";
+import { Spinner } from "@/components/spinner";
+import { useInbox } from "./inbox-shell";
 
 export type FilterOption = { label: string; href: string; active: boolean };
 export type FilterGroup = {
@@ -35,7 +37,7 @@ export function FilterBar({
   clearAllHref: string;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { pending: isPending, run } = useInbox();
   const [intent, setIntent] = useState<Intent>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [term, setTerm] = useState("");
@@ -63,7 +65,7 @@ export function FilterBar({
     e.preventDefault();
     setOpen(null);
     setIntent(next);
-    startTransition(() => router.push(href));
+    run(() => router.push(href));
   }
 
   const pendingIntent = isPending ? intent : null;
@@ -100,14 +102,14 @@ export function FilterBar({
               aria-controls={`filter-${g.key}`}
               className={`${button} ${
                 picked || isOpen
-                  ? "border-lime/60 bg-raised text-white"
+                  ? "border-limetext/60 bg-raised text-white"
                   : "border-line bg-panel text-zinc-300 hover:border-zinc-600 hover:text-white"
               }`}
             >
               <Icon name={g.icon} className="size-4 text-muted" />
               {picked ? (
                 <span>
-                  {g.label}: <span className="text-lime">{picked}</span>
+                  {g.label}: <span className="text-limetext">{picked}</span>
                 </span>
               ) : (
                 g.label
@@ -150,7 +152,7 @@ export function FilterBar({
                           }`}
                         >
                           <span className="truncate">{o.label}</span>
-                          {selected && <Icon name="check" className="size-4 text-lime" />}
+                          {selected && <Icon name="check" className="size-4 text-limetext" />}
                         </Link>
                       </li>
                     );
@@ -173,7 +175,7 @@ export function FilterBar({
         aria-pressed={quickActive}
         className={`${button} ${
           quickActive
-            ? "border-lime/60 bg-raised text-white"
+            ? "border-limetext/60 bg-raised text-white"
             : "border-line bg-panel text-zinc-300 hover:border-zinc-600 hover:text-white"
         }`}
       >
@@ -197,9 +199,14 @@ export function FilterBar({
       )}
 
       {isPending && (
-        <span className="absolute inset-x-0 bottom-[-1px] h-0.5 overflow-hidden" aria-hidden>
-          <span className="block h-full w-1/3 animate-[slide_1s_ease-in-out_infinite] bg-lime" />
-        </span>
+        <>
+          <span className="ml-auto inline-flex items-center gap-2 text-xs text-muted" role="status">
+            <Spinner className="size-3.5 text-limetext" /> Actualizando…
+          </span>
+          <span className="absolute inset-x-0 bottom-[-1px] h-0.5 overflow-hidden" aria-hidden>
+            <span className="block h-full w-1/3 animate-[slide_1s_ease-in-out_infinite] bg-lime" />
+          </span>
+        </>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
 import { InstagramIcon, btnPrimary, btnSecondary, card } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { activateBot } from "../actions";
@@ -98,7 +99,7 @@ export default async function OnboardingPage(props: PageProps<"/dashboard/empeza
               <>En <span className="text-white">Controles de mensajes</span>, deja que &quot;Otras personas en Instagram&quot; puedan enviarte <span className="text-white">solicitudes de mensajes</span>, para que te escriban clientes que no te siguen.</>,
             ].map((text, i) => (
               <li key={i} className="flex gap-3 rounded-xl border border-line bg-ink p-3.5 text-muted">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-mono text-xs text-lime">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-mono text-xs text-limetext">
                   {i + 1}
                 </span>
                 <span>{text}</span>
@@ -124,7 +125,7 @@ export default async function OnboardingPage(props: PageProps<"/dashboard/empeza
           <TestChat botId={bot.id} botName={bot.name} />
           <div className="flex flex-wrap items-center gap-3">
             <form action={activateBot.bind(null, bot.id)}>
-              <button className={btnPrimary}>Activar mi bot</button>
+              <SubmitButton className={btnPrimary}>Activar mi bot</SubmitButton>
             </form>
             <Link href="/dashboard/empezar?paso=3" className={btnSecondary}>
               Editar información

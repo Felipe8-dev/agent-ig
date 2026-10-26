@@ -58,11 +58,11 @@ export function ThemeSwitch() {
             onClick={() => choose(o.id)}
             className={`flex flex-col items-center gap-2 rounded-lg border px-3 py-3.5 text-sm transition ${
               selected
-                ? "border-lime/70 bg-raised text-white"
+                ? "border-limetext/70 bg-raised text-white"
                 : "border-line bg-panel text-muted hover:border-zinc-600 hover:text-white"
             }`}
           >
-            <Icon name={o.icon} className={`size-5 ${selected ? "text-lime" : ""}`} />
+            <Icon name={o.icon} className={`size-5 ${selected ? "text-limetext" : ""}`} />
             {o.label}
           </button>
         );

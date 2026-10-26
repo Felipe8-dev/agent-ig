@@ -11,6 +11,8 @@
   --color-lime-dim: #a8e01f;
   /* text on top of a lime fill */
   --color-onlime: #0a0a0a;
+  /* lime used as text or a thin line: the same colour here, a darker green on light surfaces */
+  --color-limetext: #c6ff3d;
 }
 
 @theme inline {
@@ -36,9 +38,7 @@ body {
   --color-raised: #eeeff1;
   --color-line: #dcdde1;
   --color-muted: #62646b;
-  --color-lime: #4d7c0f;
-  --color-lime-dim: #3f6212;
-  --color-onlime: #ffffff;
+  --color-limetext: #3f6212;
   /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
   --color-white: #0a0a0a;
   --color-zinc-100: #18181b;
@@ -64,9 +64,7 @@ body {
   --color-raised: #eeeff1;
   --color-line: #dcdde1;
   --color-muted: #62646b;
-  --color-lime: #4d7c0f;
-  --color-lime-dim: #3f6212;
-  --color-onlime: #ffffff;
+  --color-limetext: #3f6212;
   /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
   --color-white: #0a0a0a;
   --color-zinc-100: #18181b;
@@ -97,7 +95,7 @@ body {
 
 /* The scrollbars and the focus ring belong to the palette too, not to the browser defaults. */
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-lime) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-limetext) 70%, transparent);
   outline-offset: 2px;
 }
 

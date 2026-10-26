@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
+import { LinkSpinner } from "@/components/link-spinner";
 
 const ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Inicio", icon: "home" },
@@ -32,16 +33,19 @@ export function SidebarNav({ pending = 0, horizontal = false }: { pending?: numb
               active ? "bg-raised font-medium text-white" : "text-muted hover:bg-raised/60 hover:text-white"
             }`}
           >
-            <Icon name={item.icon} className={`size-[18px] ${active ? "text-lime" : ""}`} />
+            <Icon name={item.icon} className={`size-[18px] ${active ? "text-limetext" : ""}`} />
             {item.label}
-            {item.href === "/dashboard/conversaciones" && pending > 0 && (
-              <span
-                className="ml-auto rounded-full bg-lime px-1.5 py-0.5 text-[11px] font-semibold leading-none text-onlime"
-                title={`${pending} sin responder`}
-              >
-                {pending}
-              </span>
-            )}
+            <span className="ml-auto flex items-center gap-2">
+              <LinkSpinner className="size-3.5 text-muted" reserve={false} />
+              {item.href === "/dashboard/conversaciones" && pending > 0 && (
+                <span
+                  className="rounded-full bg-lime px-1.5 py-0.5 text-[11px] font-semibold leading-none text-onlime"
+                  title={`${pending} sin responder`}
+                >
+                  {pending}
+                </span>
+              )}
+            </span>
           </Link>
         );
       })}

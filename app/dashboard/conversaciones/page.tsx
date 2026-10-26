@@ -10,6 +10,8 @@ import { formatRelative, getTimeZone, hoursAgo, startOfDay } from "@/lib/time";
 import { AutoRefresh } from "./auto-refresh";
 import { ConversationDetail } from "./detail";
 import { FilterBar, type FilterGroup } from "./filter-bar";
+import { InboxShell, ListBusy } from "./inbox-shell";
+import { LinkSpinner } from "@/components/link-spinner";
 
 const ESTADOS = [
   ["", "Todas"],
@@ -153,7 +155,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
   ];
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen">
+    <InboxShell className="flex min-h-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen">
       <AutoRefresh />
       <FilterBar
         groups={groups}
@@ -186,7 +188,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
           </form>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <ListBusy className="min-h-0 flex-1 overflow-y-auto">
           {conversations?.length ? (
             <ul className="flex flex-col">
               {conversations.map((c) => {
@@ -215,6 +217,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
                               </span>
                             )}
                             {formatRelative(c.last_message_at, tz)}
+                            <LinkSpinner className="size-3" />
                           </span>
                         </span>
                         <span className="flex items-center gap-2">
@@ -254,7 +257,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
               )}
             </div>
           )}
-        </div>
+        </ListBusy>
       </section>
 
       <section className={`${filters.c ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
@@ -275,7 +278,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         )}
       </section>
     </div>
-    </main>
+    </InboxShell>
   );
 }
 

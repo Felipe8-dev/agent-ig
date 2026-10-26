@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
 import { Logo } from "@/components/ui";
 import { TimeZoneCookie } from "@/components/timezone-cookie";
 import { requireUser } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           <div className="flex items-center justify-between">
             <Logo href="/dashboard" />
             <form action={signOut}>
-              <button className="text-sm text-muted hover:text-white">Salir</button>
+              <SubmitButton className="text-sm text-muted hover:text-white">Salir</SubmitButton>
             </form>
           </div>
           <Suspense fallback={<NavSkeleton horizontal />}>
@@ -72,14 +73,14 @@ async function UserCard() {
   const email = user.email ?? "";
   return (
     <div className="flex items-center gap-3 border-t border-line px-2 pt-4">
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-lime ring-1 ring-line">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-limetext ring-1 ring-line">
         {email.slice(0, 1)}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm">{email.split("@")[0]}</span>
       <form action={signOut}>
-        <button className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-white" aria-label="Cerrar sesión" title="Cerrar sesión">
+        <SubmitButton className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-white" aria-label="Cerrar sesión" title="Cerrar sesión">
           <Icon name="logout" className="size-4" />
-        </button>
+        </SubmitButton>
       </form>
     </div>
   );

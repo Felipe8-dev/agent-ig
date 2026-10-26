@@ -82,7 +82,7 @@ export default function Home() {
                 <span className="size-1.5 rounded-full bg-lime" /> Gratis para empezar
               </span>
               <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-                Tu Instagram responde <span className="text-lime">solo</span>, las 24 horas.
+                Tu Instagram responde <span className="text-limetext">solo</span>, las 24 horas.
               </h1>
               <p className="max-w-xl text-lg text-muted">
                 Crea un asistente con IA que conoce tu negocio y contesta los mensajes directos de tus clientes:
@@ -106,7 +106,7 @@ export default function Home() {
                 </span>
                 <div className="flex flex-col leading-tight">
                   <span className="text-sm font-semibold">@dulcehogar</span>
-                  <span className="flex items-center gap-1.5 text-xs text-lime">
+                  <span className="flex items-center gap-1.5 text-xs text-limetext">
                     <span className="size-1.5 rounded-full bg-lime" /> Bot activo
                   </span>
                 </div>
@@ -133,7 +133,7 @@ export default function Home() {
         <section id="como-funciona" className="scroll-mt-16 border-t border-line/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
             <div className="flex max-w-2xl flex-col gap-3">
-              <span className="text-sm font-medium text-lime">Cómo funciona</span>
+              <span className="text-sm font-medium text-limetext">Cómo funciona</span>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">De cero a respondiendo DMs en tres pasos.</h2>
             </div>
             <ol className="grid gap-4 md:grid-cols-3">
@@ -153,7 +153,7 @@ export default function Home() {
         <section id="funciones" className="scroll-mt-16 border-t border-line/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
             <div className="flex max-w-2xl flex-col gap-3">
-              <span className="text-sm font-medium text-lime">Funciones</span>
+              <span className="text-sm font-medium text-limetext">Funciones</span>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Un vendedor más en tu equipo, que nunca duerme.</h2>
             </div>
             <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
@@ -171,7 +171,7 @@ export default function Home() {
         <section id="preguntas" className="scroll-mt-16 border-t border-line/60">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_1.5fr]">
             <div className="flex flex-col gap-3">
-              <span className="text-sm font-medium text-lime">Preguntas frecuentes</span>
+              <span className="text-sm font-medium text-limetext">Preguntas frecuentes</span>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">¿Dudas? Aquí van las respuestas.</h2>
             </div>
             <div className="flex flex-col gap-3">
@@ -179,7 +179,7 @@ export default function Home() {
                 <details key={f.q} className={`${card} group px-5 py-4`}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                     {f.q}
-                    <span className="text-xl text-lime transition group-open:rotate-45">+</span>
+                    <span className="text-xl text-limetext transition group-open:rotate-45">+</span>
                   </summary>
                   <p className="mt-3 text-sm leading-relaxed text-muted">{f.a}</p>
                 </details>
@@ -196,7 +196,7 @@ export default function Home() {
             </div>
             <Link
               href="/login?modo=registro"
-              className="shrink-0 rounded-xl bg-ink px-6 py-3 font-semibold text-lime transition hover:bg-zinc-800"
+              className="shrink-0 rounded-xl bg-ink px-6 py-3 font-semibold text-limetext transition hover:bg-zinc-800"
             >
               Empezar ahora
             </Link>

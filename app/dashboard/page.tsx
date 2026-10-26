@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
+import { LinkSpinner } from "@/components/link-spinner";
 import { Avatar, btnPrimary } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { customerName } from "@/lib/conversations";
@@ -52,6 +53,7 @@ export default async function Dashboard() {
           href={pending > 0 ? "/dashboard/conversaciones?estado=pendiente" : "/dashboard/conversaciones"}
           className={btnPrimary}
         >
+          <LinkSpinner reserve={false} className="size-4" />
           {pending > 0 ? "Responder pendientes" : "Abrir conversaciones"}
         </Link>
       </header>
@@ -117,6 +119,7 @@ export default async function Dashboard() {
                     </span>
                     <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted">
                       {waiting && <span className="size-2 rounded-full bg-lime" role="img" aria-label="Sin responder" />}
+                      <LinkSpinner reserve={false} />
                       {formatRelative(c.last_message_at, tz)}
                     </span>
                   </Link>
@@ -149,11 +152,14 @@ function Figure({
 }) {
   return (
     <Link href={href} className="group flex flex-col gap-1">
-      <dd className={`text-4xl font-semibold tabular-nums tracking-tight ${accent ? "text-lime" : ""}`}>
+      <dd className={`text-4xl font-semibold tabular-nums tracking-tight ${accent ? "text-limetext" : ""}`}>
         {value.toLocaleString("es")}
         {suffix && <span className="ml-2 text-base font-normal text-muted">{suffix}</span>}
       </dd>
-      <dt className="text-sm text-muted transition group-hover:text-white">{label}</dt>
+      <dt className="flex items-center gap-2 text-sm text-muted transition group-hover:text-white">
+        {label}
+        <LinkSpinner reserve={false} />
+      </dt>
     </Link>
   );
 }
@@ -173,7 +179,7 @@ function Notice({
   external?: boolean;
   children: React.ReactNode;
 }) {
-  const tint = tone === "danger" ? "text-red-400" : tone === "accent" ? "text-lime" : "text-muted";
+  const tint = tone === "danger" ? "text-red-400" : tone === "accent" ? "text-limetext" : "text-muted";
   const body = (
     <>
       <Icon name={icon} className={`mt-0.5 ${tint}`} />

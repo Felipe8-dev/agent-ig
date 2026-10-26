@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
 import { Avatar, Tag, btnPrimary, btnSecondary, field } from "@/components/ui";
 import { PAUSE_FOREVER_YEAR, customerName, isPaused, replyDeadline } from "@/lib/conversations";
 import { requireUser } from "@/lib/supabase/server";
@@ -87,7 +88,7 @@ export async function ConversationDetail({
         </div>
         <span
           className={`hidden shrink-0 items-center gap-1.5 text-xs font-medium sm:inline-flex ${
-            paused ? "text-muted" : "text-lime"
+            paused ? "text-muted" : "text-limetext"
           }`}
         >
           {paused ? <Icon name="pause" className="size-3.5" /> : <span className="size-1.5 rounded-full bg-lime" />}
@@ -98,7 +99,7 @@ export async function ConversationDetail({
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <details className="group border-b border-line xl:hidden">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm text-lime">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm text-limetext">
               <span>Ver ficha del cliente</span>
               <Icon name="chevron" className="size-4 transition group-open:rotate-180" />
             </summary>
@@ -122,7 +123,7 @@ export async function ConversationDetail({
                         m.role === "user"
                           ? "self-start rounded-bl-md bg-raised text-zinc-100"
                           : m.from_owner
-                            ? "self-end rounded-br-md border border-lime/40 text-white"
+                            ? "self-end rounded-br-md border border-limetext/40 text-white"
                             : "self-end rounded-br-md bg-lime text-onlime"
                       }`}
                     >
@@ -194,7 +195,7 @@ function ProfilePanel({
               href={`https://instagram.com/${c.customer_username}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-lime hover:underline"
+              className="inline-flex items-center gap-1 text-sm text-limetext hover:underline"
             >
               @{c.customer_username} <Icon name="external" className="size-3.5" />
             </a>
@@ -223,9 +224,9 @@ function ProfilePanel({
               respondes desde Instagram.
             </p>
             <form action={resumeConversation.bind(null, c.id)}>
-              <button className={`${btnPrimary} w-full`}>
+              <SubmitButton className={`${btnPrimary} w-full`}>
                 <Icon name="play" className="size-4" /> Reanudar bot
-              </button>
+              </SubmitButton>
             </form>
           </>
         ) : (
@@ -233,14 +234,14 @@ function ProfilePanel({
             <p className="text-sm text-muted">El bot está respondiendo. Páusalo si quieres atender tú a este cliente.</p>
             <div className="grid grid-cols-2 gap-2">
               <form action={pauseConversation.bind(null, c.id, 12)}>
-                <button className={`${btnSecondary} w-full px-2`}>
+                <SubmitButton className={`${btnSecondary} w-full px-2`}>
                   <Icon name="pause" className="size-4" /> 12 horas
-                </button>
+                </SubmitButton>
               </form>
               <form action={pauseConversation.bind(null, c.id, null)}>
-                <button className={`${btnSecondary} w-full px-2`}>
+                <SubmitButton className={`${btnSecondary} w-full px-2`}>
                   <Icon name="pause" className="size-4" /> Siempre
-                </button>
+                </SubmitButton>
               </form>
             </div>
           </>
@@ -254,9 +255,9 @@ function ProfilePanel({
             {tags.map((t) => (
               <Tag key={t.id} name={t.name}>
                 <form action={removeTag.bind(null, c.id, t.id)} className="contents">
-                  <button className="text-muted transition hover:text-white" aria-label={`Quitar ${t.name}`}>
+                  <SubmitButton className="text-muted transition hover:text-white" aria-label={`Quitar ${t.name}`}>
                     <Icon name="x" className="size-3.5" />
-                  </button>
+                  </SubmitButton>
                 </form>
               </Tag>
             ))}
@@ -279,7 +280,7 @@ function ProfilePanel({
               <option key={t.id} value={t.name} />
             ))}
           </datalist>
-          <button className={`${btnSecondary} px-3`}>Agregar</button>
+          <SubmitButton className={`${btnSecondary} px-3`}>Agregar</SubmitButton>
         </form>
       </section>
     </div>

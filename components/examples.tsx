@@ -27,13 +27,13 @@ Preguntas frecuentes:
 export function Example({ text, onUse }: { text: string; onUse: () => void }) {
   return (
     <details className="group text-sm">
-      <summary className="w-fit cursor-pointer select-none text-lime/80 hover:text-lime">
+      <summary className="w-fit cursor-pointer select-none text-limetext/80 hover:text-limetext">
         <span className="group-open:hidden">Ver ejemplo</span>
         <span className="hidden group-open:inline">Ocultar ejemplo</span>
       </summary>
       <div className="mt-2 rounded-lg border border-line bg-panel p-3.5">
         <pre className="whitespace-pre-wrap font-sans leading-relaxed text-zinc-300">{text}</pre>
-        <button type="button" onClick={onUse} className="mt-3 text-xs font-semibold text-lime hover:underline">
+        <button type="button" onClick={onUse} className="mt-3 text-xs font-semibold text-limetext hover:underline">
           Usar este ejemplo
         </button>
       </div>

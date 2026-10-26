@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Spinner } from "@/components/spinner";
 import { btnPrimary, field } from "@/components/ui";
 import { setPassword } from "../actions";
 
@@ -21,10 +22,16 @@ export function PasswordForm() {
       </div>
       <div className="flex items-center gap-3">
         <button disabled={pending} className={btnPrimary}>
-          {pending ? "Guardando..." : "Guardar contraseña"}
+          {pending ? (
+            <>
+              <Spinner /> Guardando…
+            </>
+          ) : (
+            "Guardar contraseña"
+          )}
         </button>
         {state?.error && <p className="text-sm text-red-400">{state.error}</p>}
-        {state?.ok && <p className="text-sm text-lime">Contraseña guardada.</p>}
+        {state?.ok && <p className="text-sm text-limetext">Contraseña guardada.</p>}
       </div>
     </form>
   );

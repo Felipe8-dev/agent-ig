@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { Spinner } from "@/components/spinner";
 import { type ActionState, sendOwnerMessage } from "../actions";
 
 // The composer under a chat. It stays disabled, with the reason, once Instagram's 24-hour window has closed.
@@ -48,9 +49,11 @@ export function ReplyBox({
   return (
     <form ref={form} action={action} className="flex flex-col gap-2 border-t border-line px-4 py-3">
       {outgoing && (
-        <div className="flex max-w-[80%] flex-col gap-1 self-end rounded-2xl rounded-br-md border border-lime/40 px-3.5 py-2 text-sm opacity-70">
+        <div className="flex max-w-[80%] flex-col gap-1 self-end rounded-2xl rounded-br-md border border-limetext/40 px-3.5 py-2 text-sm opacity-70">
           <span className="whitespace-pre-wrap">{outgoing}</span>
-          <span className="text-[11px] opacity-70">Tú · enviando…</span>
+          <span className="inline-flex items-center gap-1.5 text-[11px] opacity-70">
+            <Spinner className="size-3" /> Tú · enviando…
+          </span>
         </div>
       )}
       <div className="flex items-end gap-2">
@@ -68,14 +71,14 @@ export function ReplyBox({
               if (!pending) form.current?.requestSubmit();
             }
           }}
-          className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm text-white outline-none transition [field-sizing:content] placeholder:text-zinc-500 focus:border-lime/70 focus:ring-2 focus:ring-lime/20"
+          className="max-h-32 min-h-10 flex-1 resize-none rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm text-white outline-none transition [field-sizing:content] placeholder:text-zinc-500 focus:border-limetext/70 focus:ring-2 focus:ring-limetext/20"
         />
         <button
           disabled={pending}
           aria-label="Enviar respuesta"
           className="grid size-10 shrink-0 place-items-center rounded-lg bg-lime text-onlime transition hover:bg-lime-dim disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Icon name="arrowRight" className="size-4 -rotate-90" />
+          {pending ? <Spinner /> : <Icon name="arrowRight" className="size-4 -rotate-90" />}
         </button>
       </div>
       <p aria-live="polite" className={`text-xs ${state?.error ? "text-red-400" : "text-muted"}`}>
