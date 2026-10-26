@@ -280,7 +280,7 @@ export function BotForm({
         </div>
 
         <div {...panel("channel")} className="flex flex-col gap-12">
-          <Group title="Instagram" description="La cuenta cuyos DMs responderá este bot. Las cuentas se conectan en Mi cuenta.">
+          <Group title="Instagram" description="La cuenta cuyos DMs responderá este bot. Las cuentas se conectan en Configuración.">
             <Field label="Cuenta" htmlFor="ig_account_id" error={problem("ig_account_id")}>
               <Dropdown
                 id="ig_account_id"

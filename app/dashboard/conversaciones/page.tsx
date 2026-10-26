@@ -6,6 +6,7 @@ import { Avatar, btnSecondary, field } from "@/components/ui";
 import { customerName, isPaused } from "@/lib/conversations";
 import { profileIsStale, syncStaleProfiles } from "@/lib/customer-profiles";
 import { requireUser } from "@/lib/supabase/server";
+import { loadTagLibrary } from "@/lib/tags";
 import { formatRelative, getTimeZone, hoursAgo, startOfDay } from "@/lib/time";
 import { AutoRefresh } from "./auto-refresh";
 import { ConversationDetail } from "./detail";
@@ -91,11 +92,12 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
     if (q) query = query.or(`customer_name.ilike.*${q}*,customer_username.ilike.*${q}*,last_message_preview.ilike.*${q}*`);
   }
 
-  const [{ data: conversations }, { data: tags }, { data: bots }] = await Promise.all([
+  const [{ data: conversations }, library, { data: bots }] = await Promise.all([
     query,
-    supabase.from("tags").select("id, name").order("name"),
+    loadTagLibrary(supabase),
     supabase.from("bots").select("id, name").order("created_at"),
   ]);
+  const tags = library.tags;
 
   const stale = (conversations ?? []).filter((c) => profileIsStale(c.profile_fetched_at)).map((c) => c.id);
   if (stale.length) after(() => syncStaleProfiles(stale.slice(0, 20)));
@@ -271,7 +273,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         {filters.c ? (
           <ChatPane>
             <Suspense key={filters.c} fallback={<DetailSkeleton />}>
-              <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
+              <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} library={library} />
             </Suspense>
           </ChatPane>
         ) : (

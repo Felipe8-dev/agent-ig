@@ -1,12 +1,14 @@
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
-import { Avatar, Tag, btnPrimary, btnSecondary, field } from "@/components/ui";
+import { Avatar, btnPrimary, btnSecondary } from "@/components/ui";
 import { PAUSE_FOREVER_YEAR, customerName, isPaused, replyDeadline } from "@/lib/conversations";
 import { requireUser } from "@/lib/supabase/server";
+import type { TagFolder, TagItem } from "@/lib/tags";
 import { formatDateTime, formatTime } from "@/lib/time";
-import { addTag, pauseConversation, removeTag, resumeConversation } from "../actions";
+import { pauseConversation, resumeConversation } from "../actions";
 import { DetailFrame } from "./detail-frame";
 import { ReplyBox } from "./reply-box";
+import { TagPicker } from "./tag-picker";
 
 type TagRef = { id: string; name: string };
 
@@ -14,12 +16,12 @@ export async function ConversationDetail({
   id,
   backHref,
   tz,
-  allTags,
+  library,
 }: {
   id: string;
   backHref: string;
   tz: string;
-  allTags: TagRef[];
+  library: { tags: TagItem[]; folders: TagFolder[] };
 }) {
   const { supabase } = await requireUser();
   const [{ data: c }, { data: messages }] = await Promise.all([
@@ -55,8 +57,8 @@ export async function ConversationDetail({
       name={name}
       paused={paused}
       botName={botName}
-      tags={tags}
-      allTags={allTags}
+      appliedIds={tags.map((t) => t.id)}
+      library={library}
       firstMessageAt={messages?.[0]?.created_at}
       messageCount={messages?.length ?? 0}
       tz={tz}
@@ -114,13 +116,15 @@ export async function ConversationDetail({
   );
 }
 
+const yesNo = (v: boolean | null) => (v === null ? "—" : v ? "Sí" : "No");
+
 function ProfilePanel({
   conversation: c,
   name,
   paused,
   botName,
-  tags,
-  allTags,
+  appliedIds,
+  library,
   firstMessageAt,
   messageCount,
   tz,
@@ -138,136 +142,117 @@ function ProfilePanel({
   name: string;
   paused: boolean;
   botName?: string;
-  tags: TagRef[];
-  allTags: TagRef[];
+  appliedIds: string[];
+  library: { tags: TagItem[]; folders: TagFolder[] };
   firstMessageAt?: string;
   messageCount: number;
   tz: string;
 }) {
-  const yesNo = (v: boolean | null) => (v === null ? "—" : v ? "Sí" : "No");
   const pausedForever = c.paused_until?.startsWith(PAUSE_FOREVER_YEAR);
-  const unusedTags = allTags.filter((t) => !tags.some((x) => x.id === t.id));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <Avatar src={c.customer_pic} name={name} size="size-20" />
-        <div className="flex flex-col items-center gap-0.5">
-          <span className="flex items-center gap-1.5 font-semibold">
+    <div className="flex flex-col gap-7">
+      <header className="flex flex-col items-center gap-3 text-center">
+        <span className="rounded-full p-1 ring-2 ring-line">
+          <Avatar src={c.customer_pic} name={name} size="size-24" />
+        </span>
+        <div className="flex flex-col items-center gap-2">
+          <h3 className="flex items-center gap-1.5 text-xl font-semibold">
             {name}
-            {c.customer_verified && <Icon name="verified" className="size-4 text-sky-400" />}
-          </span>
+            {c.customer_verified && <Icon name="verified" className="size-5 text-sky-400" />}
+          </h3>
           {c.customer_username && (
             <a
               href={`https://instagram.com/${c.customer_username}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-sm text-limetext hover:underline"
+              className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1.5 text-xs font-medium transition hover:text-limetext"
             >
               @{c.customer_username} <Icon name="external" className="size-3.5" />
             </a>
           )}
         </div>
-      </div>
+      </header>
 
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        <Fact label="Seguidores" value={c.customer_followers?.toLocaleString("es") ?? "—"} />
-        <Fact label="Te sigue" value={yesNo(c.customer_follows_you)} />
-        <Fact label="Lo sigues" value={yesNo(c.you_follow_customer)} />
-      </dl>
-
-      <dl className="flex flex-col text-sm">
-        {botName && <Row label="Bot" value={botName} />}
-        <Row label="Mensajes" value={String(messageCount)} />
-        {firstMessageAt && <Row label="Primer mensaje" value={formatDateTime(firstMessageAt, tz)} />}
+      <dl className="grid grid-cols-3 gap-2">
+        <Stat icon="users" label="Seguidores" value={c.customer_followers?.toLocaleString("es") ?? "—"} />
+        <Stat icon="userPlus" label="Te sigue" value={yesNo(c.customer_follows_you)} on={c.customer_follows_you === true} />
+        <Stat icon="user" label="Lo sigues" value={yesNo(c.you_follow_customer)} on={c.you_follow_customer === true} />
       </dl>
 
       <section className="flex flex-col gap-2.5">
-        <h3 className="text-sm font-medium">Bot en este chat</h3>
+        <h3 className="text-sm font-semibold">Esta conversación</h3>
+        <dl className="flex flex-col gap-1 rounded-2xl bg-raised p-1.5 text-sm">
+          {botName && <Row icon="bot" label="Bot" value={botName} />}
+          <Row icon="chat" label="Mensajes" value={messageCount.toLocaleString("es")} />
+          {firstMessageAt && <Row icon="calendarDays" label="Primer mensaje" value={formatDateTime(firstMessageAt, tz)} />}
+        </dl>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold">Bot en este chat</h3>
+        <p
+          className={`flex items-start gap-2.5 rounded-xl p-3 text-sm ${
+            paused ? "bg-raised text-zinc-300" : "bg-lime/10 text-limetext"
+          }`}
+        >
+          {paused ? (
+            <Icon name="pause" className="mt-0.5 size-4 shrink-0" />
+          ) : (
+            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-lime" />
+          )}
+          <span>
+            {paused
+              ? `En pausa ${pausedForever ? "hasta que lo reanudes" : `hasta ${formatDateTime(c.paused_until!, tz)}`}. Tú respondes desde Instagram o desde aquí.`
+              : "Está respondiendo a este cliente."}
+          </span>
+        </p>
         {paused ? (
-          <>
-            <p className="text-sm text-muted">
-              En pausa {pausedForever ? "hasta que lo reanudes" : `hasta ${formatDateTime(c.paused_until!, tz)}`}. Tú
-              respondes desde Instagram.
-            </p>
-            <form action={resumeConversation.bind(null, c.id)}>
-              <SubmitButton className={`${btnPrimary} w-full`}>
-                <Icon name="play" className="size-4" /> Reanudar bot
+          <form action={resumeConversation.bind(null, c.id)}>
+            <SubmitButton className={`${btnPrimary} w-full`}>
+              <Icon name="play" className="size-4" /> Reanudar bot
+            </SubmitButton>
+          </form>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <form action={pauseConversation.bind(null, c.id, 12)}>
+              <SubmitButton className={`${btnSecondary} w-full px-2`}>
+                <Icon name="clock" className="size-4" /> 12 horas
               </SubmitButton>
             </form>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-muted">El bot está respondiendo. Páusalo si quieres atender tú a este cliente.</p>
-            <div className="grid grid-cols-2 gap-2">
-              <form action={pauseConversation.bind(null, c.id, 12)}>
-                <SubmitButton className={`${btnSecondary} w-full px-2`}>
-                  <Icon name="pause" className="size-4" /> 12 horas
-                </SubmitButton>
-              </form>
-              <form action={pauseConversation.bind(null, c.id, null)}>
-                <SubmitButton className={`${btnSecondary} w-full px-2`}>
-                  <Icon name="pause" className="size-4" /> Siempre
-                </SubmitButton>
-              </form>
-            </div>
-          </>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-2.5">
-        <h3 className="text-sm font-medium">Etiquetas</h3>
-        {tags.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {tags.map((t) => (
-              <Tag key={t.id} name={t.name}>
-                <form action={removeTag.bind(null, c.id, t.id)} className="contents">
-                  <SubmitButton className="text-muted transition hover:text-white" aria-label={`Quitar ${t.name}`}>
-                    <Icon name="x" className="size-3.5" />
-                  </SubmitButton>
-                </form>
-              </Tag>
-            ))}
+            <form action={pauseConversation.bind(null, c.id, null)}>
+              <SubmitButton className={`${btnSecondary} w-full px-2`}>
+                <Icon name="pause" className="size-4" /> Siempre
+              </SubmitButton>
+            </form>
           </div>
-        ) : (
-          <p className="text-sm text-muted">Sin etiquetas todavía.</p>
         )}
-        <form action={addTag.bind(null, c.id)} className="flex gap-2">
-          <input
-            name="name"
-            list={`tags-${c.id}`}
-            required
-            maxLength={30}
-            aria-label="Nueva etiqueta"
-            placeholder="Ej: cliente VIP, pedido, reclamo"
-            className={`${field} py-2`}
-          />
-          <datalist id={`tags-${c.id}`}>
-            {unusedTags.map((t) => (
-              <option key={t.id} value={t.name} />
-            ))}
-          </datalist>
-          <SubmitButton className={`${btnSecondary} px-3`}>Agregar</SubmitButton>
-        </form>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold">Etiquetas</h3>
+        <TagPicker conversationId={c.id} tags={library.tags} folders={library.folders} appliedIds={appliedIds} />
       </section>
     </div>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Stat({ icon, label, value, on }: { icon: IconName; label: string; value: string; on?: boolean }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <dd className="font-semibold tabular-nums">{value}</dd>
-      <dt className="text-xs text-muted">{label}</dt>
+    <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-raised px-2 py-3.5 text-center">
+      <Icon name={icon} className={`size-5 ${on ? "text-limetext" : "text-muted"}`} />
+      <dd className="font-display text-xl font-semibold leading-none tabular-nums">{value}</dd>
+      <dt className="text-[11px] text-muted">{label}</dt>
     </div>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-line/60 py-2.5 first:pt-0">
+    <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
+      <Icon name={icon} className="size-4 shrink-0 text-muted" />
       <dt className="text-muted">{label}</dt>
-      <dd className="truncate text-right">{value}</dd>
+      <dd className="ml-auto truncate text-right font-medium">{value}</dd>
     </div>
   );
 }

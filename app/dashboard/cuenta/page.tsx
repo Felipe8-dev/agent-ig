@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
-import { InstagramIcon, Tag, btnSecondary } from "@/components/ui";
+import { InstagramIcon, btnSecondary } from "@/components/ui";
 import { Widget } from "@/components/widget";
 import { requireUser } from "@/lib/supabase/server";
-import { deleteTag, disconnectInstagram, signOut } from "../actions";
+import { loadTagLibrary } from "@/lib/tags";
+import { disconnectInstagram, signOut } from "../actions";
 import { IgAvatar } from "../ig-avatar";
 import { PasswordForm } from "./password-form";
+import { TagsManager } from "./tags-manager";
 import { ThemeSwitch } from "./theme-switch";
 
 const igStatusMessages: Record<string, { text: string; ok: boolean }> = {
@@ -26,10 +28,10 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
   const email = user.email ?? "";
   const status = typeof ig === "string" ? igStatusMessages[ig] : undefined;
 
-  const [{ data: accounts }, { count: botCount }, { data: tags }] = await Promise.all([
+  const [{ data: accounts }, { count: botCount }, library] = await Promise.all([
     supabase.from("ig_accounts").select("id, username, created_at, needs_reconnect").order("created_at"),
     supabase.from("bots").select("id", { count: "exact", head: true }),
-    supabase.from("tags").select("id, name, conversation_tags(count)").order("name"),
+    loadTagLibrary(supabase),
   ]);
 
   const igSummary = accounts?.length
@@ -54,7 +56,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           </span>
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="truncate text-3xl font-semibold">Mi cuenta</h1>
+          <h1 className="truncate text-3xl font-semibold">Configuración</h1>
           <p className="truncate text-sm text-muted">
             {email} · desde {new Date(user.created_at).toLocaleDateString("es", { month: "long", year: "numeric" })} ·{" "}
             {botCount ?? 0} {botCount === 1 ? "bot" : "bots"}
@@ -173,29 +175,19 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
         <Widget
           icon={<WidgetIcon name="tag" />}
           title="Etiquetas"
-          summary={tags?.length ? `${tags.length} ${tags.length === 1 ? "etiqueta" : "etiquetas"}` : "Aún no tienes etiquetas"}
+          summary={
+            library.tags.length
+              ? `${library.tags.length} ${library.tags.length === 1 ? "etiqueta" : "etiquetas"}${
+                  library.folders.length ? ` · ${library.folders.length} ${library.folders.length === 1 ? "carpeta" : "carpetas"}` : ""
+                }`
+              : "Aún no tienes etiquetas"
+          }
         >
-          <p className="text-sm text-muted">Se crean desde cada conversación. Al borrar una, se quita de todos los chats.</p>
-          {tags?.length ? (
-            <ul className="flex flex-wrap gap-2">
-              {tags.map((t) => (
-                <li key={t.id}>
-                  <Tag name={t.name}>
-                    <span className="tabular-nums text-muted">
-                      {(t.conversation_tags as unknown as { count: number }[])[0]?.count ?? 0}
-                    </span>
-                    <form action={deleteTag.bind(null, t.id)} className="contents">
-                      <SubmitButton className="text-muted transition hover:text-white" aria-label={`Borrar ${t.name}`}>
-                        <Icon name="x" className="size-3.5" />
-                      </SubmitButton>
-                    </form>
-                  </Tag>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">Cuando etiquetes una conversación, la etiqueta aparecerá aquí.</p>
-          )}
+          <p className="text-sm text-muted">
+            Créalas aquí o desde la ficha de cada conversación, y ordénalas en carpetas si quieres. Una etiqueta se puede
+            poner en tantos chats como quieras.
+          </p>
+          <TagsManager tags={library.tags} folders={library.folders} foldersReady={library.folders_ready} />
         </Widget>
 
         <Widget icon={<WidgetIcon name="shield" />} title="Tus datos" summary="Eliminar tu cuenta y tus datos">

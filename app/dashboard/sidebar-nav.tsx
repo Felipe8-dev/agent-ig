@@ -9,7 +9,7 @@ const ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Dashboard", icon: "home" },
   { href: "/dashboard/conversaciones", label: "Conversaciones", icon: "chat" },
   { href: "/dashboard/bots", label: "Mis bots", icon: "bot" },
-  { href: "/dashboard/cuenta", label: "Mi cuenta", icon: "user" },
+  { href: "/dashboard/cuenta", label: "Configuración", icon: "settings" },
 ];
 
 function isActive(pathname: string, href: string) {

@@ -12,7 +12,7 @@ claro usa los tonos de VolteOS (`#edf0f4`, `#0b1524`, `#dde3eb`).
 | Saludo con emoji ("Hola, x 👋") como título | Inicio | Título de plantilla; el emoji no aporta. |
 | Fila de 4 tarjetas-métrica idénticas | Inicio | Widgets iguales sin jerarquía; ninguna responde "qué hago ahora". |
 | Todo dentro de `rounded-2xl border` | Todas las pantallas | Cada bloque en su caja: ruido de bordes, nada destaca. |
-| Cuenta de Instagram como widget lateral | Inicio | Ocupa el lugar de lo importante; ya existe "Mi cuenta". |
+| Cuenta de Instagram como widget lateral | Inicio | Ocupa el lugar de lo importante; ya existe "Configuración". |
 | Emoji como icono (💬 ⏸ ▶ ✓ ● 👋) | Bandeja, detalle, onboarding | Se ve distinto en cada sistema; no es parte de un set. |
 | Todos los filtros a la vista (4 filas de chips) | Bandeja | Muro de controles; el 90 % del tiempo no se usa. |
 | Etiquetas en cada fila de la lista | Bandeja | Repite información que ya está en la ficha del chat. |
@@ -42,7 +42,7 @@ claro usa los tonos de VolteOS (`#edf0f4`, `#0b1524`, `#dde3eb`).
 10. **Guardar va al final del formulario**, en el flujo normal, sin caja, sin sticky, sin blur. Una sola acción de
     guardado por vista.
 11. **Sin sombras en reposo ni vidrio.** Separar con un salto de tono (`ink` → `panel` → `raised`) o espacio.
-12. **Instagram se gestiona solo en "Mi cuenta".** Las demás pantallas solo muestran un aviso si hay que reconectar.
+12. **Instagram se gestiona solo en "Configuración".** Las demás pantallas solo muestran un aviso si hay que reconectar.
 13. **Los estados importan:** vacío, carga, error, foco y deshabilitado se diseñan; nada depende de datos llenos.
 14. **El color de una etiqueta no codifica nada**: todas comparten un mismo tono neutro con punto del acento.
 

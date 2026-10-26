@@ -79,7 +79,7 @@ function collectMissing(formData: FormData, storedHasKey: boolean): MissingField
       field: "ig_account_id",
       tab: "channel",
       label: "Cuenta de Instagram",
-      message: "Elige la cuenta de Instagram que responderá. Se conectan en Mi cuenta.",
+      message: "Elige la cuenta de Instagram que responderá. Se conectan en Configuración.",
     });
   }
   return out;
@@ -336,20 +336,51 @@ export async function resumeConversation(conversationId: string) {
 
 const tagName = z.string().trim().min(1, "Escribe un nombre.").max(30, "Máximo 30 caracteres.");
 
-export async function addTag(conversationId: string, formData: FormData) {
+const FOLDERS_PENDING =
+  "Para usar carpetas falta aplicar la migración 0005 en Supabase (supabase/migrations/0005_tag_folders.sql).";
+// Postgres / PostgREST codes for "that table or column does not exist yet".
+const schemaMissing = (e: { code?: string } | null) =>
+  Boolean(e && ["42P01", "42703", "PGRST204", "PGRST205"].includes(e.code ?? ""));
+
+// Looks a tag up by name ignoring case, so "VIP" and "vip" are one tag.
+async function findTagByName(supabase: Awaited<ReturnType<typeof requireUser>>["supabase"], name: string) {
+  // % and _ are wildcards in ILIKE, so they are escaped to match literally.
+  const escaped = name.replace(/[\\%_]/g, (c) => "\\" + c);
+  const { data } = await supabase.from("tags").select("id").ilike("name", escaped).limit(1).maybeSingle();
+  return data?.id as string | undefined;
+}
+
+// From the contact sheet: reuse the tag when it already exists, create it when it is new, and put it on this chat.
+export async function addTag(conversationId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await ownedConversation(conversationId);
   const parsed = tagName.safeParse(formData.get("name"));
-  if (!parsed.success) return;
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const folderId = String(formData.get("folder_id") ?? "") || null;
 
-  const { data: tag, error } = await supabase
-    .from("tags")
-    .upsert({ user_id: user.id, name: parsed.data }, { onConflict: "user_id,name" })
-    .select("id")
-    .single();
-  if (error) throw error;
+  let tagId = await findTagByName(supabase, parsed.data);
+  if (!tagId) {
+    const { data, error } = await supabase
+      .from("tags")
+      .insert({ user_id: user.id, name: parsed.data, ...(folderId ? { folder_id: folderId } : {}) })
+      .select("id")
+      .single();
+    if (schemaMissing(error)) return { error: FOLDERS_PENDING };
+    if (error) return { error: "No se pudo crear la etiqueta." };
+    tagId = data.id;
+  }
   await supabase
     .from("conversation_tags")
-    .upsert({ conversation_id: conversationId, tag_id: tag.id }, { ignoreDuplicates: true });
+    .upsert({ conversation_id: conversationId, tag_id: tagId }, { ignoreDuplicates: true });
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+// An existing tag onto a chat: no retyping, so the same tag can go on as many people as wanted.
+export async function applyTag(conversationId: string, tagId: string) {
+  const { supabase } = await ownedConversation(conversationId);
+  await supabase
+    .from("conversation_tags")
+    .upsert({ conversation_id: conversationId, tag_id: tagId }, { ignoreDuplicates: true });
   revalidatePath("/dashboard", "layout");
 }
 
@@ -402,7 +433,7 @@ export async function sendOwnerMessage(conversationId: string, _prev: ActionStat
   const account = bot.ig_accounts;
   if (!account) return { error: "La cuenta de Instagram ya no está conectada." };
   if (account.needs_reconnect) {
-    return { error: "Instagram desconectó la cuenta. Reconéctala en Mi cuenta para poder responder." };
+    return { error: "Instagram desconectó la cuenta. Reconéctala en Configuración para poder responder." };
   }
   if (!replyDeadline(lastCustomer?.created_at)) {
     return {
@@ -418,7 +449,7 @@ export async function sendOwnerMessage(conversationId: string, _prev: ActionStat
     await flagIfTokenInvalid(db, account.id, err);
     console.error("[sendOwnerMessage]", err);
     if (err instanceof IgApiError && err.tokenInvalid) {
-      return { error: "Instagram desconectó la cuenta. Reconéctala en Mi cuenta para poder responder." };
+      return { error: "Instagram desconectó la cuenta. Reconéctala en Configuración para poder responder." };
     }
     if (err instanceof IgApiError && err.code === 10) {
       return { error: "Instagram no permite responder a este cliente todavía o ya pasó el plazo de 24 horas." };
@@ -448,4 +479,73 @@ export async function sendOwnerMessage(conversationId: string, _prev: ActionStat
   if (error && error.code !== "23505") console.error("[sendOwnerMessage] save failed", error);
   revalidatePath("/dashboard", "layout");
   return { ok: true };
+}
+
+// ---- Tag manager (Configuración) ------------------------------------------------------------------------------
+
+export async function createTag(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const parsed = tagName.safeParse(formData.get("name"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const folderId = String(formData.get("folder_id") ?? "") || null;
+  if (await findTagByName(supabase, parsed.data)) return { error: "Ya tienes una etiqueta con ese nombre." };
+
+  const { error } = await supabase
+    .from("tags")
+    .insert({ user_id: user.id, name: parsed.data, ...(folderId ? { folder_id: folderId } : {}) });
+  if (schemaMissing(error)) return { error: FOLDERS_PENDING };
+  if (error) return { error: "No se pudo crear la etiqueta." };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function renameTag(tagId: string, name: string): Promise<ActionState> {
+  const { supabase } = await requireUser();
+  const parsed = tagName.safeParse(name);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const clash = await findTagByName(supabase, parsed.data);
+  if (clash && clash !== tagId) return { error: "Ya tienes una etiqueta con ese nombre." };
+  const { error } = await supabase.from("tags").update({ name: parsed.data }).eq("id", tagId);
+  if (error) return { error: "No se pudo renombrar la etiqueta." };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function moveTag(tagId: string, folderId: string | null): Promise<ActionState> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("tags").update({ folder_id: folderId }).eq("id", tagId);
+  if (schemaMissing(error)) return { error: FOLDERS_PENDING };
+  if (error) return { error: "No se pudo mover la etiqueta." };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function createFolder(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const parsed = tagName.safeParse(formData.get("name"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { error } = await supabase.from("tag_folders").insert({ user_id: user.id, name: parsed.data });
+  if (schemaMissing(error)) return { error: FOLDERS_PENDING };
+  if (error?.code === "23505") return { error: "Ya tienes una carpeta con ese nombre." };
+  if (error) return { error: "No se pudo crear la carpeta." };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function renameFolder(folderId: string, name: string): Promise<ActionState> {
+  const { supabase } = await requireUser();
+  const parsed = tagName.safeParse(name);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { error } = await supabase.from("tag_folders").update({ name: parsed.data }).eq("id", folderId);
+  if (error?.code === "23505") return { error: "Ya tienes una carpeta con ese nombre." };
+  if (error) return { error: "No se pudo renombrar la carpeta." };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+// The tags inside stay: they just go back to being loose.
+export async function deleteFolder(folderId: string) {
+  const { supabase } = await requireUser();
+  await supabase.from("tag_folders").delete().eq("id", folderId);
+  revalidatePath("/dashboard", "layout");
 }
