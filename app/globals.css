@@ -9,6 +9,8 @@
   --color-muted: #8f8f8f;
   --color-lime: #c6ff3d;
   --color-lime-dim: #a8e01f;
+  /* text on top of a lime fill */
+  --color-onlime: #0a0a0a;
 }
 
 @theme inline {
@@ -24,6 +26,63 @@ body {
   background: var(--color-ink);
   color: #f2f2f2;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Light theme for the panel. The dark palette is the default; the shell's data-theme picks light or follows the system. */
+.app-shell[data-theme="light"] {
+  color-scheme: light;
+  --color-ink: #f6f6f7;
+  --color-panel: #ffffff;
+  --color-raised: #eeeff1;
+  --color-line: #dcdde1;
+  --color-muted: #62646b;
+  --color-lime: #4d7c0f;
+  --color-lime-dim: #3f6212;
+  --color-onlime: #ffffff;
+  /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
+  --color-white: #0a0a0a;
+  --color-zinc-100: #18181b;
+  --color-zinc-200: #27272a;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-400: #52525b;
+  --color-zinc-500: #71717a;
+  --color-zinc-600: #a1a1aa;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-800: #e4e4e7;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-red-900: #fca5a5;
+  --color-red-950: #fee2e2;
+  --color-sky-400: #0369a1;
+}
+
+@media (prefers-color-scheme: light) {
+  .app-shell[data-theme="system"] {
+  color-scheme: light;
+  --color-ink: #f6f6f7;
+  --color-panel: #ffffff;
+  --color-raised: #eeeff1;
+  --color-line: #dcdde1;
+  --color-muted: #62646b;
+  --color-lime: #4d7c0f;
+  --color-lime-dim: #3f6212;
+  --color-onlime: #ffffff;
+  /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
+  --color-white: #0a0a0a;
+  --color-zinc-100: #18181b;
+  --color-zinc-200: #27272a;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-400: #52525b;
+  --color-zinc-500: #71717a;
+  --color-zinc-600: #a1a1aa;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-800: #e4e4e7;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-red-900: #fca5a5;
+  --color-red-950: #fee2e2;
+  --color-sky-400: #0369a1;
+  }
 }
 
 /* Indeterminate upload bar. */

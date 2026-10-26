@@ -7,7 +7,9 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { z } from "zod";
 import { encrypt } from "@/lib/crypto";
 import { PROVIDERS, isProvider } from "@/lib/providers";
-import { PAUSE_FOREVER } from "@/lib/conversations";
+import { PAUSE_FOREVER, TAKEOVER_MS, isPaused, replyDeadline } from "@/lib/conversations";
+import { ensureFreshToken, flagIfTokenInvalid } from "@/lib/ig-accounts";
+import { IgApiError, sendMessage } from "@/lib/instagram";
 import { isReplyLength } from "@/lib/reply-length";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/supabase/server";
@@ -301,4 +303,83 @@ export async function deleteTag(tagId: string) {
   const { supabase } = await requireUser();
   await supabase.from("tags").delete().eq("id", tagId);
   revalidatePath("/dashboard", "layout");
+}
+
+const ownerMessage = z.string().trim().min(1, "Escribe un mensaje.").max(1000, "Máximo 1000 caracteres.");
+
+// Reply to a customer from the panel. It goes out through the Instagram API, so it shows up in the app
+// exactly like a message typed there, and the bot stays quiet in this chat afterwards.
+export async function sendOwnerMessage(conversationId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  await ownedConversation(conversationId);
+  const parsed = ownerMessage.safeParse(formData.get("text"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const text = parsed.data;
+
+  const db = createAdminClient();
+  const { data: conversation } = await db
+    .from("conversations")
+    .select("id, ig_sender_id, paused_until, bots(ig_account_id)")
+    .eq("id", conversationId)
+    .single();
+  const accountId = (conversation?.bots as unknown as { ig_account_id: string | null } | null)?.ig_account_id;
+  if (!conversation || !accountId) return { error: "Este bot no tiene una cuenta de Instagram conectada." };
+
+  const [{ data: account }, { data: lastCustomer }] = await Promise.all([
+    db.from("ig_accounts").select("id, access_token, token_expires_at, needs_reconnect").eq("id", accountId).maybeSingle(),
+    db
+      .from("messages")
+      .select("created_at")
+      .eq("conversation_id", conversationId)
+      .eq("role", "user")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (!account) return { error: "La cuenta de Instagram ya no está conectada." };
+  if (account.needs_reconnect) {
+    return { error: "Instagram desconectó la cuenta. Reconéctala en Mi cuenta para poder responder." };
+  }
+  if (!replyDeadline(lastCustomer?.created_at)) {
+    return {
+      error: "Pasaron más de 24 horas desde el último mensaje del cliente. Instagram solo permite responder dentro de ese plazo.",
+    };
+  }
+
+  let messageId: string | undefined;
+  try {
+    const token = await ensureFreshToken(db, account);
+    messageId = (await sendMessage(token, conversation.ig_sender_id, text)).message_id;
+  } catch (err) {
+    await flagIfTokenInvalid(db, account.id, err);
+    console.error("[sendOwnerMessage]", err);
+    if (err instanceof IgApiError && err.tokenInvalid) {
+      return { error: "Instagram desconectó la cuenta. Reconéctala en Mi cuenta para poder responder." };
+    }
+    if (err instanceof IgApiError && err.code === 10) {
+      return { error: "Instagram no permite responder a este cliente todavía o ya pasó el plazo de 24 horas." };
+    }
+    return { error: "No se pudo enviar el mensaje. Intenta de nuevo." };
+  }
+
+  // Saved after sending: Instagram echoes this message back with the same id, and the unique id makes whichever
+  // of the two arrives second a no-op, so it is never stored twice.
+  const { error } = await db
+    .from("messages")
+    .insert({ conversation_id: conversationId, role: "assistant", content: text, ig_message_id: messageId, from_owner: true });
+  if (error && error.code !== "23505") console.error("[sendOwnerMessage] save failed", error);
+
+  const takeover = new Date(Date.now() + TAKEOVER_MS).toISOString();
+  // A longer pause set by hand ("siempre") is kept.
+  const keepPause = isPaused(conversation.paused_until) && conversation.paused_until! > takeover;
+  await db
+    .from("conversations")
+    .update({
+      last_sender: "owner",
+      last_message_preview: text.slice(0, 200),
+      last_message_at: new Date().toISOString(),
+      ...(keepPause ? {} : { paused_until: takeover }),
+    })
+    .eq("id", conversationId);
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
 }

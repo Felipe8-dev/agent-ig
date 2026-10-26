@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import type { ModelMessage } from "ai";
 import { generateReply } from "@/lib/agent";
-import { isPaused } from "@/lib/conversations";
+import { TAKEOVER_MS, isPaused } from "@/lib/conversations";
 import { profileIsStale, syncCustomerProfile } from "@/lib/customer-profiles";
 import { decrypt } from "@/lib/crypto";
 import { ensureFreshToken, flagIfTokenInvalid } from "@/lib/ig-accounts";
@@ -13,8 +13,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const maxDuration = 60;
 
 const HISTORY_LIMIT = 20;
-// After the owner replies by hand, the bot stays quiet in that chat for this long.
-const TAKEOVER_MS = 12 * 60 * 60 * 1000;
 // Our own replies come back as echoes too; one matching a recent bot message is ours, not the owner's.
 const ECHO_MATCH_WINDOW_MS = 5 * 60 * 1000;
 

@@ -4,7 +4,7 @@ export const field =
   "w-full rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none transition focus:border-lime/70 focus:ring-2 focus:ring-lime/20";
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-lime px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-lime-dim disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-lime px-4 py-2.5 text-sm font-semibold text-onlime transition hover:bg-lime-dim disabled:cursor-not-allowed disabled:opacity-60";
 
 export const btnSecondary =
   "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-panel px-4 py-2.5 text-sm font-medium text-white transition hover:border-zinc-600 disabled:cursor-not-allowed disabled:opacity-60";
@@ -14,7 +14,7 @@ export const card = "rounded-xl border border-line bg-panel";
 export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight">
-      <span className="grid size-8 place-items-center rounded-lg bg-lime text-ink">
+      <span className="grid size-8 place-items-center rounded-lg bg-lime text-onlime">
         <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
           <path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4.5 3.5V17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
           <circle cx="8.5" cy="10.5" r="1.3" className="fill-lime" />

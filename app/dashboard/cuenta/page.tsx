@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { deleteTag, disconnectInstagram, signOut } from "../actions";
 import { IgAvatar } from "../ig-avatar";
 import { PasswordForm } from "./password-form";
+import { ThemeSwitch } from "./theme-switch";
 
 const igStatusMessages: Record<string, { text: string; ok: boolean }> = {
   connected: { text: "Instagram conectado.", ok: true },
@@ -60,6 +61,10 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           {status.text}
         </p>
       )}
+
+      <Section title="Apariencia" description="Cómo se ve el panel en este navegador. Sistema sigue el modo de tu dispositivo.">
+        <ThemeSwitch />
+      </Section>
 
       <Section
         title="Instagram"

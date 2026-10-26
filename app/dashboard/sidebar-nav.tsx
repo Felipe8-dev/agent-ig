@@ -36,7 +36,7 @@ export function SidebarNav({ pending = 0, horizontal = false }: { pending?: numb
             {item.label}
             {item.href === "/dashboard/conversaciones" && pending > 0 && (
               <span
-                className="ml-auto rounded-full bg-lime px-1.5 py-0.5 text-[11px] font-semibold leading-none text-ink"
+                className="ml-auto rounded-full bg-lime px-1.5 py-0.5 text-[11px] font-semibold leading-none text-onlime"
                 title={`${pending} sin responder`}
               >
                 {pending}

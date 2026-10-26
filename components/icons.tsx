@@ -28,6 +28,9 @@ const PATHS = {
   verified: "m8.5 12 2.5 2.5 4.5-5M12 3l2.2 1.7 2.8-.1.9 2.6 2.3 1.6-.8 2.7.8 2.7-2.3 1.6-.9 2.6-2.8-.1L12 21l-2.2-1.7-2.8.1-.9-2.6-2.3-1.6.8-2.7-.8-2.7 2.3-1.6.9-2.6 2.8.1Z",
   logout: "M14 4.5H6.5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1H14M10 12h10m-3.5-3.5L20 12l-3.5 3.5",
   alert: "M12 4 2.8 19.5h18.4ZM12 10v4.5m0 2.5h.01",
+  sun: "M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 2.5v2m0 15v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2.5 12h2m15 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z",
+  monitor: "M4.5 5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM9 20h6m-3-4v4",
   spark: "M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.3l-1.9-5.5L4.5 10.9 10.1 9Z",
 } as const;
 
@@ -59,8 +62,8 @@ export function InboxIllustration({ className = "h-28 w-auto" }: { className?: s
       <rect x="22" y="33" width="34" height="5" rx="2.5" className="fill-line" />
       <path d="M26 50v10l12-10Z" className="fill-raised" />
       <rect x="60" y="58" width="92" height="40" rx="12" className="fill-lime" />
-      <rect x="76" y="71" width="52" height="5" rx="2.5" className="fill-ink" opacity=".55" />
-      <rect x="76" y="81" width="30" height="5" rx="2.5" className="fill-ink" opacity=".55" />
+      <rect x="76" y="71" width="52" height="5" rx="2.5" className="fill-onlime" opacity=".55" />
+      <rect x="76" y="81" width="30" height="5" rx="2.5" className="fill-onlime" opacity=".55" />
       <path d="M134 98v10l-12-10Z" className="fill-lime" />
     </svg>
   );

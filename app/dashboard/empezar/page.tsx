@@ -57,7 +57,7 @@ export default async function OnboardingPage(props: PageProps<"/dashboard/empeza
 
       {done ? (
         <section className={`${card} flex flex-col items-center gap-4 px-6 py-12 text-center`}>
-          <span className="grid size-14 place-items-center rounded-full bg-lime text-ink"><Icon name="check" className="size-7" /></span>
+          <span className="grid size-14 place-items-center rounded-full bg-lime text-onlime"><Icon name="check" className="size-7" /></span>
           <h2 className="text-2xl font-semibold">¡Tu bot está activo!</h2>
           <p className="max-w-md text-muted">
             Ya responde los DMs de <span className="text-white">@{account?.username}</span>. Si contestas tú un chat

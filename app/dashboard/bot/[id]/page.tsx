@@ -49,10 +49,10 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
         </div>
       </header>
 
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
         <BotForm bot={bot} accounts={accounts ?? []} documents={documents ?? []} />
 
-        <aside className="flex flex-col gap-3 lg:sticky lg:top-8">
+        <aside className="flex flex-col gap-3 lg:[@media(min-height:900px)]:sticky lg:[@media(min-height:900px)]:top-8">
           <h2 className="text-sm font-medium">Probar el bot</h2>
           <TestChat botId={bot.id} botName={bot.name} />
         </aside>

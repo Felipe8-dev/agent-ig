@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { Avatar, Tag, btnPrimary, btnSecondary, field } from "@/components/ui";
-import { PAUSE_FOREVER_YEAR, customerName, isPaused } from "@/lib/conversations";
+import { PAUSE_FOREVER_YEAR, customerName, isPaused, replyDeadline } from "@/lib/conversations";
 import { requireUser } from "@/lib/supabase/server";
 import { formatDateTime, formatTime } from "@/lib/time";
 import { addTag, pauseConversation, removeTag, resumeConversation } from "../actions";
+import { ReplyBox } from "./reply-box";
 
 type TagRef = { id: string; name: string };
 
@@ -61,7 +62,10 @@ export async function ConversationDetail({
     />
   );
 
-  const dayKey = (iso: string) => new Date(iso).toLocaleDateString("es", { timeZone: tz, dateStyle: "full" });
+  const lastCustomerAt = messages?.findLast((m) => m.role === "user")?.created_at;
+  const deadline = replyDeadline(lastCustomerAt);
+
+  const dayKey =(iso: string) => new Date(iso).toLocaleDateString("es", { timeZone: tz, dateStyle: "full" });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -119,7 +123,7 @@ export async function ConversationDetail({
                           ? "self-start rounded-bl-md bg-raised text-zinc-100"
                           : m.from_owner
                             ? "self-end rounded-br-md border border-lime/40 text-white"
-                            : "self-end rounded-br-md bg-lime text-ink"
+                            : "self-end rounded-br-md bg-lime text-onlime"
                       }`}
                     >
                       <span className="whitespace-pre-wrap">{m.content}</span>
@@ -133,6 +137,7 @@ export async function ConversationDetail({
               })}
             </ol>
           </div>
+          <ReplyBox conversationId={c.id} deadline={deadline} paused={paused} />
         </div>
 
         <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-line p-5 xl:block">{profile}</aside>

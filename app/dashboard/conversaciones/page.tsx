@@ -6,6 +6,7 @@ import { customerName, isPaused } from "@/lib/conversations";
 import { profileIsStale, syncStaleProfiles } from "@/lib/customer-profiles";
 import { requireUser } from "@/lib/supabase/server";
 import { formatRelative, getTimeZone, hoursAgo, startOfDay } from "@/lib/time";
+import { AutoRefresh } from "./auto-refresh";
 import { ConversationDetail } from "./detail";
 import { FilterBar, type FilterGroup } from "./filter-bar";
 
@@ -153,6 +154,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
 
   return (
     <main className="flex min-h-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen">
+      <AutoRefresh />
       <FilterBar
         groups={groups}
         quick={{
