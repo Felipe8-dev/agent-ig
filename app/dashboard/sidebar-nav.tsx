@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icons";
-import { LinkSpinner } from "@/components/link-spinner";
+import { NavPending } from "@/components/nav-pending";
 
 const ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Inicio", icon: "home" },
@@ -36,7 +36,7 @@ export function SidebarNav({ pending = 0, horizontal = false }: { pending?: numb
             <Icon name={item.icon} className={`size-[18px] ${active ? "text-limetext" : ""}`} />
             {item.label}
             <span className="ml-auto flex items-center gap-2">
-              <LinkSpinner className="size-3.5 text-muted" reserve={false} />
+              <NavPending to={item.href} />
               {item.href === "/dashboard/conversaciones" && pending > 0 && (
                 <span
                   className="rounded-full bg-lime px-1.5 py-0.5 text-[11px] font-semibold leading-none text-onlime"

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BotsIllustration, Icon } from "@/components/icons";
 import { FlashToast } from "@/components/flash-toast";
-import { LinkSpinner } from "@/components/link-spinner";
+import { NavPending } from "@/components/nav-pending";
 import { StatusPill, btnPrimary } from "@/components/ui";
 import { PROVIDERS, isProvider } from "@/lib/providers";
 import { requireUser } from "@/lib/supabase/server";
@@ -56,7 +56,7 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
         </div>
         <Link href="/dashboard/bot/nuevo" className={btnPrimary}>
           <Icon name="spark" className="size-4" /> Crear bot
-          <LinkSpinner reserve={false} />
+          <NavPending to="/dashboard/bot/nuevo" />
         </Link>
       </header>
 
@@ -90,7 +90,7 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
                             {b.name.replace(/^@/, "").slice(0, 1)}
                           </span>
                           {b.name}
-                          <LinkSpinner reserve={false} />
+                          <NavPending to={`/dashboard/bot/${b.id}`} />
                         </Link>
                       </td>
                       <td className="px-4 py-3 text-muted">{account ? `@${account.username}` : "—"}</td>
@@ -205,7 +205,7 @@ function PageLink({
   return (
     <Link href={href(size, to)} className={`${cls} text-white hover:bg-raised`}>
       {content}
-      <LinkSpinner reserve={false} className="size-3.5" />
+      <NavPending to="/dashboard/bots" />
     </Link>
   );
 }

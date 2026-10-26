@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Icon } from "@/components/icons";
+import { ContentShell } from "@/components/nav-pending";
 import { SubmitButton } from "@/components/submit-button";
 import { Logo } from "@/components/ui";
 import { TimeZoneCookie } from "@/components/timezone-cookie";
@@ -43,7 +44,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             <NavWithCounts horizontal />
           </Suspense>
         </header>
-        {children}
+        <ContentShell>{children}</ContentShell>
       </div>
     </div>
   );

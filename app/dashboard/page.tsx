@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
-import { LinkSpinner } from "@/components/link-spinner";
+import { NavPending } from "@/components/nav-pending";
 import { Avatar, btnPrimary } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { customerName } from "@/lib/conversations";
@@ -53,7 +53,7 @@ export default async function Dashboard() {
           href={pending > 0 ? "/dashboard/conversaciones?estado=pendiente" : "/dashboard/conversaciones"}
           className={btnPrimary}
         >
-          <LinkSpinner reserve={false} className="size-4" />
+          <NavPending to={pending > 0 ? "/dashboard/conversaciones?estado=pendiente" : "/dashboard/conversaciones"} />
           {pending > 0 ? "Responder pendientes" : "Abrir conversaciones"}
         </Link>
       </header>
@@ -119,7 +119,7 @@ export default async function Dashboard() {
                     </span>
                     <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted">
                       {waiting && <span className="size-2 rounded-full bg-lime" role="img" aria-label="Sin responder" />}
-                      <LinkSpinner reserve={false} />
+                      <NavPending to="/dashboard/conversaciones" />
                       {formatRelative(c.last_message_at, tz)}
                     </span>
                   </Link>
@@ -158,7 +158,7 @@ function Figure({
       </dd>
       <dt className="flex items-center gap-2 text-sm text-muted transition group-hover:text-white">
         {label}
-        <LinkSpinner reserve={false} />
+        <NavPending to={href} />
       </dt>
     </Link>
   );

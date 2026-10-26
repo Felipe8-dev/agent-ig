@@ -10,8 +10,8 @@ import { formatRelative, getTimeZone, hoursAgo, startOfDay } from "@/lib/time";
 import { AutoRefresh } from "./auto-refresh";
 import { ConversationDetail } from "./detail";
 import { FilterBar, type FilterGroup } from "./filter-bar";
-import { InboxShell, ListBusy } from "./inbox-shell";
-import { LinkSpinner } from "@/components/link-spinner";
+import { ChatLink, ChatPane, InboxShell, ListBusy } from "./inbox-shell";
+import { DetailSkeleton } from "@/components/page-skeletons";
 
 const ESTADOS = [
   ["", "Todas"],
@@ -204,9 +204,9 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
                 const selected = filters.c === c.id;
                 return (
                   <li key={c.id}>
-                    <Link
+                    <ChatLink
                       href={hrefWith(filters, { c: c.id })}
-                      aria-current={selected ? "true" : undefined}
+                      selected={selected}
                       className={`flex gap-3 border-b border-line/60 px-4 py-3.5 transition ${
                         selected ? "bg-raised" : "hover:bg-raised/50"
                       }`}
@@ -223,7 +223,6 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
                               </span>
                             )}
                             {formatRelative(c.last_message_at, tz)}
-                            <LinkSpinner className="size-3" />
                           </span>
                         </span>
                         <span className="flex items-center gap-2">
@@ -240,7 +239,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
                           )}
                         </span>
                       </span>
-                    </Link>
+                    </ChatLink>
                   </li>
                 );
               })}
@@ -270,9 +269,11 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         {/* On desktop the filters start where the list panel ends. */}
         <div className="hidden lg:block">{filterBar("border-b border-line bg-ink px-4 py-2.5")}</div>
         {filters.c ? (
-          <Suspense key={filters.c} fallback={<DetailSkeleton />}>
-            <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
-          </Suspense>
+          <ChatPane>
+            <Suspense key={filters.c} fallback={<DetailSkeleton />}>
+              <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
+            </Suspense>
+          </ChatPane>
         ) : (
           <div className="m-auto flex max-w-xs flex-col items-center gap-4 p-8 text-center">
             <InboxIllustration />
@@ -286,22 +287,5 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         )}
       </section>
     </InboxShell>
-  );
-}
-
-// Shown the moment a chat is picked, while its messages load.
-function DetailSkeleton() {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col" aria-busy>
-      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <span className="size-10 animate-pulse rounded-full bg-raised" />
-        <span className="h-4 w-40 animate-pulse rounded bg-raised" />
-      </div>
-      <div className="flex flex-1 flex-col justify-end gap-3 px-4 py-5">
-        <span className="h-9 w-2/5 animate-pulse self-start rounded-2xl bg-raised" />
-        <span className="h-9 w-1/3 animate-pulse self-end rounded-2xl bg-raised" />
-        <span className="h-9 w-1/2 animate-pulse self-start rounded-2xl bg-raised" />
-      </div>
-    </div>
   );
 }
