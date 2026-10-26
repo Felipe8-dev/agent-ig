@@ -9,12 +9,15 @@ export function Dialog({
   title,
   description,
   onClose,
+  wide = false,
   children,
 }: {
   open: boolean;
   title: string;
   description?: string;
   onClose: () => void;
+  /** A larger window, for a sheet with several sections. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -37,7 +40,7 @@ export function Dialog({
         if (e.target === ref.current) onClose();
       }}
       aria-labelledby="dialog-title"
-      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-0 text-white shadow-2xl shadow-black/50 backdrop:bg-black/60 backdrop:backdrop-blur-[2px]"
+      className={`m-auto max-h-[calc(100vh-2rem)] ${wide ? "w-[min(46rem,calc(100vw-2rem))]" : "w-[min(26rem,calc(100vw-2rem))]"} rounded-2xl border border-line bg-panel p-0 text-white shadow-2xl shadow-black/50 backdrop:bg-black/60 backdrop:backdrop-blur-[2px]`}
     >
       {open && (
         <div className="flex flex-col gap-5 p-6">

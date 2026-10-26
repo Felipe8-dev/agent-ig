@@ -5,9 +5,8 @@ import { Icon } from "@/components/icons";
 import { StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { accountAvatars } from "../account-avatars";
-import { BotForm } from "./bot-form";
+import { BotWorkspace } from "./bot-workspace";
 import { DeleteBotButton } from "./delete-bot-button";
-import { TestChat } from "./test-chat";
 
 export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
   const [{ id }, sp] = await Promise.all([props.params, props.searchParams]);
@@ -56,20 +55,13 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
         </div>
       </header>
 
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-        <BotForm
-          mode="edit"
-          bot={bot}
-          accounts={accounts ?? []}
-          documents={documents ?? []}
-          avatars={accountAvatars(user.id, accounts ?? [])}
-        />
-
-        <aside className="flex flex-col gap-3 lg:[@media(min-height:900px)]:sticky lg:[@media(min-height:900px)]:top-8">
-          <h2 className="text-sm font-medium">Probar el bot</h2>
-          <TestChat botId={bot.id} botName={bot.name} />
-        </aside>
-      </div>
+      <BotWorkspace
+        mode="edit"
+        bot={bot}
+        accounts={accounts ?? []}
+        documents={documents ?? []}
+        avatars={accountAvatars(user.id, accounts ?? [])}
+      />
     </main>
   );
 }

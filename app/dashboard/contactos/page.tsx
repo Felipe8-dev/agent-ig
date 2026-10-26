@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { DataTable, EmptyRows, type Column } from "@/components/data-table";
 import { Icon } from "@/components/icons";
-import { NavPending } from "@/components/nav-pending";
 import { Pager } from "@/components/pager";
+import { RefreshOnce } from "@/components/refresh-once";
 import { SearchField, TablePanel } from "@/components/table-panel";
 import { Avatar } from "@/components/ui";
 import { customerName } from "@/lib/conversations";
+import { profileIsStale, syncStaleProfiles } from "@/lib/customer-profiles";
 import { requireUser } from "@/lib/supabase/server";
 import { formatRelative, getTimeZone } from "@/lib/time";
+import { ContactOpener } from "./contact-opener";
 
 const SIZES = [15, 50, 100] as const;
 
@@ -48,7 +51,7 @@ export default async function ContactsPage(props: PageProps<"/dashboard/contacto
   let query = supabase
     .from("conversations")
     .select(
-      "id, ig_sender_id, customer_name, customer_username, customer_pic, customer_followers, customer_follows_you, you_follow_customer, customer_verified, last_message_at, bots(name), conversation_tags(tags(id, name))",
+      "id, ig_sender_id, customer_name, customer_username, customer_pic, customer_followers, customer_follows_you, you_follow_customer, customer_verified, last_message_at, profile_fetched_at, bots(name), conversation_tags(tags(id, name))",
       { count: "exact" },
     )
     .order("last_message_at", { ascending: false })
@@ -63,6 +66,11 @@ export default async function ContactsPage(props: PageProps<"/dashboard/contacto
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / size));
   if (page > pages) redirect(href(q, size, pages));
+
+  // People whose Instagram profile was never fetched show up blank: fill them in after the page is sent, and look
+  // again in a few seconds.
+  const stale = (data ?? []).filter((c) => profileIsStale(c.profile_fetched_at)).map((c) => c.id);
+  if (stale.length) after(() => syncStaleProfiles(stale.slice(0, 20)));
 
   const contacts: Contact[] = (data ?? []).map((c) => ({
     id: c.id,
@@ -85,17 +93,16 @@ export default async function ContactsPage(props: PageProps<"/dashboard/contacto
       key: "contact",
       header: "Contacto",
       cell: (c) => (
-        <Link href={`/dashboard/contactos/${c.id}`} className="flex items-center gap-3 hover:text-limetext">
+        <ContactOpener id={c.id}>
           <Avatar src={c.pic} name={c.name} size="size-10" />
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1.5 truncate font-medium">
               {c.name}
               {c.verified && <Icon name="verified" className="size-4 shrink-0 text-sky-400" />}
-              <NavPending to={`/dashboard/contactos/${c.id}`} />
             </span>
             <span className="truncate text-xs text-muted">{c.username ? `@${c.username}` : "Usuario de Instagram"}</span>
           </span>
-        </Link>
+        </ContactOpener>
       ),
     },
     {
@@ -145,6 +152,7 @@ export default async function ContactsPage(props: PageProps<"/dashboard/contacto
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-10">
+      {stale.length > 0 && <RefreshOnce />}
       <TablePanel
         title="Contactos"
         subtitle={`${total.toLocaleString("es")} ${total === 1 ? "persona ha escrito" : "personas han escrito"} a tus bots`}

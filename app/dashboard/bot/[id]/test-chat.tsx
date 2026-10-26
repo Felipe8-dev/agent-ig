@@ -9,7 +9,28 @@ const STARTERS = ["Hola, ¿qué horario tienen?", "¿Cuánto cuesta?", "¿Hacen 
 
 // A phone showing a DM thread. The bot is the contact on the other end; you play the customer, and the
 // thread says so: every run of bubbles is labelled with who is speaking.
-export function TestChat({ botId, botName = "Tu bot" }: { botId: string; botName?: string }) {
+export type Draft = {
+  name?: string;
+  context?: string;
+  tone?: string;
+  rules?: string;
+  replyLength?: string;
+  provider?: string;
+  model?: string;
+  apiKey?: string;
+};
+
+// `getDraft` reads what is on the form right now, so the phone tests the bot as it is being written, saved or not.
+// With no `botId` (a bot still being created) only the draft is used.
+export function TestChat({
+  botId,
+  botName = "Tu bot",
+  getDraft,
+}: {
+  botId?: string;
+  botName?: string;
+  getDraft?: () => Draft | null;
+}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -33,7 +54,7 @@ export function TestChat({ botId, botName = "Tu bot" }: { botId: string; botName
       const res = await fetch("/api/chat/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ botId, messages: next.slice(-30) }),
+        body: JSON.stringify({ botId, draft: getDraft?.() ?? undefined, messages: next.slice(-30) }),
       });
       const data = await res.json().catch(() => ({ error: "Respuesta inválida" }));
       if (!res.ok) setError(data.error ?? "Error");
@@ -224,7 +245,7 @@ export function TestChat({ botId, botName = "Tu bot" }: { botId: string; botName
           </div>
         </div>
       </div>
-      <p className="text-center text-xs text-muted">La prueba usa lo último que guardaste. Nada se envía a Instagram.</p>
+      <p className="text-center text-xs text-muted">Prueba con lo que hay en el formulario, aunque aún no lo guardes. Nada se envía a Instagram.</p>
     </div>
   );
 }

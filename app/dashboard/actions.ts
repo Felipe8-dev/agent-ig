@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { extractText, getDocumentProxy } from "unpdf";
 import { z } from "zod";
+import { classifyDocument, isUsable, parseTemplate } from "@/lib/bot-import";
+import { collectMissing, type MissingField } from "@/lib/bot-validation";
 import { encrypt } from "@/lib/crypto";
 import { PROVIDERS, isProvider } from "@/lib/providers";
 import { PAUSE_FOREVER, TAKEOVER_MS, isPaused, replyDeadline } from "@/lib/conversations";
@@ -14,8 +16,7 @@ import { isReplyLength } from "@/lib/reply-length";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/supabase/server";
 
-export type BotField = "name" | "context" | "tone" | "rules" | "model" | "api_key" | "ig_account_id";
-export type MissingField = { field: BotField; tab: "training" | "model" | "channel"; label: string; message: string };
+export type { BotField, MissingField } from "@/lib/bot-validation";
 export type ActionState = { error?: string; ok?: boolean; missing?: MissingField[] } | undefined;
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 - 32 * 1024;
@@ -41,49 +42,7 @@ const botSchema = z.object({
   clear_api_key: z.boolean(),
 });
 
-const MIN_CONTEXT = 30;
 const INCOMPLETE = "Debes terminar de configurar el bot antes de guardarlo. Te marcamos lo que falta.";
-
-// A bot is only saved once it has everything it needs to answer: say exactly what is still missing and where.
-function collectMissing(formData: FormData, storedHasKey: boolean): MissingField[] {
-  const text = (k: string) => String(formData.get(k) ?? "").trim();
-  const provider = text("provider");
-  const requiresKey = isProvider(provider) && PROVIDERS[provider].requiresKey;
-  const hasKey = (storedHasKey && formData.get("clear_api_key") !== "on") || text("api_key") !== "";
-  const out: MissingField[] = [];
-  if (!text("name")) {
-    out.push({ field: "name", tab: "training", label: "Nombre del bot", message: "Ponle un nombre al bot." });
-  }
-  if (text("context").length < MIN_CONTEXT) {
-    out.push({
-      field: "context",
-      tab: "training",
-      label: "Sobre tu negocio",
-      message: `Cuéntale al bot qué vendes, precios y horarios (mínimo ${MIN_CONTEXT} caracteres).`,
-    });
-  }
-  if (!text("tone")) {
-    out.push({ field: "tone", tab: "training", label: "Tono", message: "Describe cómo debe hablar: formal o cercano, si tutea." });
-  }
-  if (!text("rules")) {
-    out.push({ field: "rules", tab: "training", label: "Reglas", message: "Escribe al menos una regla: qué debe hacer o evitar." });
-  }
-  if (!text("model")) {
-    out.push({ field: "model", tab: "model", label: "Modelo", message: "Elige el modelo de IA que usará el bot." });
-  }
-  if (requiresKey && !hasKey) {
-    out.push({ field: "api_key", tab: "model", label: "API key", message: "Este proveedor necesita tu propia API key." });
-  }
-  if (!text("ig_account_id")) {
-    out.push({
-      field: "ig_account_id",
-      tab: "channel",
-      label: "Cuenta de Instagram",
-      message: "Elige la cuenta de Instagram que responderá. Se conectan en Configuración.",
-    });
-  }
-  return out;
-}
 
 function parseBot(formData: FormData) {
   return botSchema.safeParse({
@@ -104,7 +63,7 @@ function parseBot(formData: FormData) {
 // Creates a bot only when its configuration is complete; documents and the test chat come once it exists.
 export async function createBotFull(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
-  const missing = collectMissing(formData, false);
+  const missing = collectMissing((k) => String(formData.get(k) ?? ""), { storedHasKey: false, clearKey: false });
   if (missing.length) return { error: INCOMPLETE, missing };
 
   const parsed = parseBot(formData);
@@ -128,7 +87,10 @@ export async function updateBot(botId: string, _prev: ActionState, formData: For
   const { supabase } = await ownedBot(botId);
 
   const { data: stored } = await supabase.from("bots").select("has_api_key").eq("id", botId).single();
-  const missing = collectMissing(formData, Boolean(stored?.has_api_key));
+  const missing = collectMissing((k) => String(formData.get(k) ?? ""), {
+    storedHasKey: Boolean(stored?.has_api_key),
+    clearKey: formData.get("clear_api_key") === "on",
+  });
   if (missing.length) return { error: INCOMPLETE, missing };
 
   const parsed = parseBot(formData);
@@ -523,4 +485,45 @@ export async function deleteFolder(folderId: string) {
   const { supabase } = await requireUser();
   await supabase.from("tag_folders").delete().eq("id", folderId);
   revalidatePath("/dashboard", "layout");
+}
+
+export type ImportedFields = {
+  name: string;
+  context: string;
+  tone: string;
+  rules: string;
+  replyLength: "short" | "medium" | "long" | null;
+};
+
+// Create-by-document: reads the file and sorts what it says into the bot's fields. A file that follows the template
+// is read directly; any other document goes to the model. Nothing is saved here: the person reviews the fields first.
+export async function importBotDocument(formData: FormData): Promise<{ error?: string; fields?: ImportedFields }> {
+  await requireUser();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Selecciona un archivo." };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: "El archivo supera 4 MB." };
+  if (!/\.(pdf|txt|md|csv)$/i.test(file.name)) return { error: "Formatos soportados: PDF, TXT, MD y CSV." };
+
+  let text: string;
+  try {
+    text = (await extract(file)).trim();
+  } catch {
+    return { error: "No se pudo leer el archivo." };
+  }
+  if (!text) return { error: "El archivo no tiene texto legible (¿es un PDF escaneado?)." };
+
+  const fromTemplate = parseTemplate(text);
+  if (fromTemplate) return { fields: fromTemplate };
+  if (/\(escribe aqu/i.test(text)) {
+    return { error: "La plantilla está sin rellenar. Escribe tu información debajo de cada título y vuelve a subirla." };
+  }
+
+  try {
+    const sorted = await classifyDocument(text, null);
+    if (!isUsable(sorted)) return { error: "No encontré información del negocio en el documento." };
+    return { fields: sorted };
+  } catch (err) {
+    console.error("[importBotDocument]", err);
+    return { error: "No se pudo clasificar el documento. Prueba con la plantilla descargable." };
+  }
 }

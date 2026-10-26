@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import type { TagFolder, TagItem } from "@/lib/tags";
 import { applyTag, removeTag } from "../actions";
 
-// The tags section of a customer's sheet: the tags this person has, and the ones already made that can be added
-// with one click. Tags are only created in the Etiquetas module, so every tag has one name and one place.
+const WIDTH = 352; // 22rem
+
+// The tags section of a customer's sheet: the tags this person has, and a window that opens right there with every
+// tag already made, to add them with one click. Tags are only created in the Etiquetas module, so every tag has one
+// name and one place.
 export function TagPicker({
   conversationId,
   tags,
@@ -23,8 +26,46 @@ export function TagPicker({
     change.on ? [...cur, change.id] : cur.filter((x) => x !== change.id),
   );
   const [, start] = useTransition();
-  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const [term, setTerm] = useState("");
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const open = at !== null;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setAt(null);
+    const onPointer = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !button.current?.contains(t)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
+
+  // Opens the window next to the button, kept inside the screen: below it when there is room, above otherwise.
+  function toggle() {
+    if (open) return setAt(null);
+    const r = button.current?.getBoundingClientRect();
+    if (!r) return;
+    const margin = 12;
+    const width = Math.min(WIDTH, window.innerWidth - margin * 2);
+    const left = Math.max(margin, Math.min(r.left, window.innerWidth - width - margin));
+    const below = window.innerHeight - r.bottom - margin;
+    const above = r.top - margin;
+    setTerm("");
+    if (below >= 280 || below >= above) setAt({ left, top: r.bottom + 8, maxHeight: Math.min(448, below - 8) });
+    else setAt({ left, bottom: window.innerHeight - r.top + 8, maxHeight: Math.min(448, above - 8) });
+  }
 
   const byId = new Map(tags.map((t) => [t.id, t]));
   const on = applied.map((id) => byId.get(id)).filter((t): t is TagItem => Boolean(t));
@@ -36,7 +77,7 @@ export function TagPicker({
     { key: "loose", name: folders.length ? "Sin carpeta" : "", items: available.filter((t) => !t.folder_id || !known.has(t.folder_id)) },
   ].filter((g) => g.items.length > 0);
 
-  function toggle(tag: TagItem, next: boolean) {
+  function toggleTag(tag: TagItem, next: boolean) {
     start(async () => {
       setApplied({ id: tag.id, on: next });
       await (next ? applyTag(conversationId, tag.id) : removeTag(conversationId, tag.id));
@@ -53,7 +94,7 @@ export function TagPicker({
                 {t.name}
                 <button
                   type="button"
-                  onClick={() => toggle(t, false)}
+                  onClick={() => toggleTag(t, false)}
                   aria-label={`Quitar ${t.name}`}
                   className="grid size-4 place-items-center rounded-full transition hover:bg-lime/25"
                 >
@@ -76,33 +117,54 @@ export function TagPicker({
         </Link>
       ) : (
         <button
+          ref={button}
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={toggle}
+          aria-haspopup="dialog"
           aria-expanded={open}
-          className="inline-flex w-fit items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white ring-1 ring-line transition hover:bg-raised"
+          className={`inline-flex w-fit items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white ring-1 transition hover:bg-raised ${
+            open ? "bg-raised ring-limetext" : "ring-line"
+          }`}
         >
-          <Icon name={open ? "x" : "plus"} className="size-3.5" />
-          {open ? "Cerrar" : "Agregar etiqueta"}
+          <Icon name="plus" className="size-3.5" /> Agregar etiqueta
         </button>
       )}
 
-      {open && tags.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-xl bg-raised p-3.5">
-          {tags.length > 6 && (
-            <label className="flex items-center gap-2 rounded-lg bg-panel px-2.5 ring-1 ring-line">
-              <Icon name="search" className="size-3.5 text-muted" />
-              <input
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                placeholder="Buscar etiqueta"
-                aria-label="Buscar etiqueta"
-                className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500"
-              />
-            </label>
-          )}
+      {open && at && (
+        <div
+          ref={panel}
+          role="dialog"
+          aria-label="Agregar etiqueta"
+          style={{ left: at.left, top: at.top, bottom: at.bottom, maxHeight: at.maxHeight, width: Math.min(WIDTH, window.innerWidth - 24) }}
+          className="fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-4 shadow-2xl shadow-black/50"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold">Agregar etiqueta</p>
+            <button
+              type="button"
+              onClick={() => setAt(null)}
+              aria-label="Cerrar"
+              className="grid size-7 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-white"
+            >
+              <Icon name="x" className="size-4" />
+            </button>
+          </div>
+
+          <label className="flex items-center gap-2 rounded-xl bg-raised px-3">
+            <Icon name="search" className="size-4 text-muted" />
+            <input
+              autoFocus
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="Buscar etiqueta"
+              aria-label="Buscar etiqueta"
+              className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500"
+            />
+          </label>
+
           {groups.length > 0 ? (
             groups.map((g) => (
-              <div key={g.key} className="flex flex-col gap-1.5">
+              <div key={g.key} className="flex flex-col gap-2">
                 {g.name && (
                   <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
                     <Icon name="folder" className="size-3.5" /> {g.name}
@@ -113,10 +175,10 @@ export function TagPicker({
                     <li key={t.id}>
                       <button
                         type="button"
-                        onClick={() => toggle(t, true)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-panel px-2.5 py-1.5 text-xs text-zinc-200 ring-1 ring-line transition hover:text-white hover:ring-zinc-600"
+                        onClick={() => toggleTag(t, true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-3 py-1.5 text-sm text-zinc-200 transition hover:bg-lime/15 hover:text-limetext"
                       >
-                        <Icon name="plus" className="size-3 text-muted" />
+                        <Icon name="plus" className="size-3.5 text-muted" />
                         {t.name}
                       </button>
                     </li>
@@ -125,10 +187,11 @@ export function TagPicker({
               </div>
             ))
           ) : (
-            <p className="text-xs text-muted">
+            <p className="py-4 text-center text-sm text-muted">
               {needle ? "Ninguna etiqueta coincide." : "Ya le pusiste todas las etiquetas que tienes."}
             </p>
           )}
+
           <Link href="/dashboard/etiquetas" className="inline-flex w-fit items-center gap-1.5 text-xs text-muted transition hover:text-limetext">
             ¿Falta una? Créala en Etiquetas <Icon name="arrowRight" className="size-3" />
           </Link>
