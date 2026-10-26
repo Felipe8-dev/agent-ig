@@ -8,7 +8,6 @@ import { loadTagLibrary } from "@/lib/tags";
 import { disconnectInstagram, signOut } from "../actions";
 import { IgAvatar } from "../ig-avatar";
 import { PasswordForm } from "./password-form";
-import { TagsManager } from "./tags-manager";
 import { ThemeSwitch } from "./theme-switch";
 
 const igStatusMessages: Record<string, { text: string; ok: boolean }> = {
@@ -184,10 +183,15 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           }
         >
           <p className="text-sm text-muted">
-            Créalas aquí o desde la ficha de cada conversación, y ordénalas en carpetas si quieres. Una etiqueta se puede
-            poner en tantos chats como quieras.
+            Las etiquetas tienen su propio módulo: ahí las creas, las ordenas en carpetas arrastrándolas y las ves todas
+            juntas.
           </p>
-          <TagsManager tags={library.tags} folders={library.folders} foldersReady={library.folders_ready} />
+          <Link
+            href="/dashboard/etiquetas"
+            className="inline-flex w-fit items-center gap-2 rounded-xl bg-raised px-4 py-2.5 text-sm font-medium transition hover:text-limetext"
+          >
+            <Icon name="tag" className="size-4" /> Abrir Etiquetas <Icon name="arrowRight" className="size-3.5" />
+          </Link>
         </Widget>
 
         <Widget icon={<WidgetIcon name="shield" />} title="Tus datos" summary="Eliminar tu cuenta y tus datos">
