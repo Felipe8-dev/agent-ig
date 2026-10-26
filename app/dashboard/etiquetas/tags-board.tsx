@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Dialog } from "@/components/dialog";
 import { Dropdown } from "@/components/dropdown";
@@ -20,18 +20,18 @@ import {
   renameTag,
 } from "../actions";
 
-type View = "all" | "loose" | string;
 type Modal =
   | { type: "newTag" }
   | { type: "newFolder" }
   | { type: "editTag"; tag: TagItem }
-  | { type: "moveTag"; tag: TagItem }
+  | { type: "moveTags"; ids: string[]; label: string; current: string | null }
   | { type: "renameFolder"; folder: TagFolder }
   | null;
-type Pending = { kind: "tag" | "folder"; id: string; name: string; count: number } | null;
+type Pending = { kind: "tags" | "folder"; ids: string[]; name: string; count: number } | null;
 
-// The tags module: the folders on top (they filter the table), the buttons to make a tag or a folder beside them,
-// a search box, and one table with every tag. Each row's menu edits it, files it in a folder or deletes it.
+// The tags module. A small search box on top; below it one panel with the title and the "new tag" button in its
+// corner, the folders as tiles (the last one, dashed, makes a new folder), and the table of every tag. Tick tags to
+// act on several at once; each row's menu edits it, files it in a folder or deletes it.
 export function TagsBoard({
   tags,
   folders,
@@ -41,23 +41,24 @@ export function TagsBoard({
   folders: TagFolder[];
   foldersReady: boolean;
 }) {
-  const [view, setView] = useState<View>("all");
+  const [folderId, setFolderId] = useState<string | null>(null);
   const [term, setTerm] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
   const [modal, setModal] = useState<Modal>(null);
   const [confirm, setConfirm] = useState<Pending>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  const form = useRef<HTMLFormElement>(null);
 
-  const known = new Set(folders.map((f) => f.id));
   const folderOf = (t: TagItem) => folders.find((f) => f.id === t.folder_id);
-  const looseCount = tags.filter((t) => !t.folder_id || !known.has(t.folder_id)).length;
-  const inView = tags.filter((t) =>
-    view === "all" ? true : view === "loose" ? !t.folder_id || !known.has(t.folder_id) : t.folder_id === view,
-  );
   const needle = term.trim().toLowerCase();
-  const rows = inView.filter((t) => !needle || t.name.toLowerCase().includes(needle));
+  const rows = tags.filter(
+    (t) => (!folderId || t.folder_id === folderId) && (!needle || t.name.toLowerCase().includes(needle)),
+  );
+  const shownIds = rows.map((t) => t.id);
+  const chosen = picked.filter((id) => shownIds.includes(id));
+  const allChosen = rows.length > 0 && chosen.length === rows.length;
   const folderOptions = [{ value: "", label: "Sin carpeta" }, ...folders.map((f) => ({ value: f.id, label: f.name }))];
+  const activeFolder = folders.find((f) => f.id === folderId);
 
   function run(action: () => Promise<ActionState | void>, done?: () => void) {
     setError(null);
@@ -68,6 +69,16 @@ export function TagsBoard({
     });
   }
 
+  const close = () => {
+    setModal(null);
+    setError(null);
+  };
+  const submit = (e: React.FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<ActionState | void>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    run(() => action(data), close);
+  };
+
   function rowMenu(t: TagItem): MenuItem[] {
     return [
       { label: "Editar", icon: "edit", onSelect: () => setModal({ type: "editTag", tag: t }) },
@@ -76,7 +87,7 @@ export function TagsBoard({
             {
               label: folderOf(t) ? "Cambiar de carpeta" : "Agregar a una carpeta",
               icon: "folder" as const,
-              onSelect: () => setModal({ type: "moveTag", tag: t }),
+              onSelect: () => setModal({ type: "moveTags", ids: [t.id], label: t.name, current: t.folder_id }),
             },
           ]
         : []),
@@ -84,172 +95,230 @@ export function TagsBoard({
         label: "Eliminar",
         icon: "trash",
         danger: true,
-        onSelect: () => setConfirm({ kind: "tag", id: t.id, name: t.name, count: t.count }),
+        onSelect: () => setConfirm({ kind: "tags", ids: [t.id], name: t.name, count: t.count }),
       },
     ];
   }
 
-  const close = () => setModal(null);
-  const submit = (e: React.FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<ActionState | void>) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    run(() => action(data), close);
-  };
-
-  const chip = (key: View, label: string, count: number, icon?: "folder") => {
-    const active = view === key;
-    const folder = folders.find((f) => f.id === key);
-    return (
-      <li key={key} className="flex items-center">
-        <span
-          className={`inline-flex items-center rounded-xl transition ${
-            active ? "bg-lime text-onlime" : "bg-raised text-zinc-200 hover:text-white"
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => setView(key)}
-            aria-pressed={active}
-            className="inline-flex h-9 items-center gap-2 px-3.5 text-sm font-medium"
-          >
-            {icon && <Icon name={icon} className="size-4" />}
-            {label}
-            <span className={`text-xs tabular-nums ${active ? "opacity-70" : "text-muted"}`}>{count}</span>
-          </button>
-          {folder && active && (
-            <PopMenu
-              label={`Opciones de la carpeta ${folder.name}`}
-              className="mr-1 size-7 !text-onlime hover:!bg-black/10"
-              items={[
-                { label: "Renombrar", icon: "edit", onSelect: () => setModal({ type: "renameFolder", folder }) },
-                {
-                  label: "Eliminar carpeta",
-                  icon: "trash",
-                  danger: true,
-                  onSelect: () => setConfirm({ kind: "folder", id: folder.id, name: folder.name, count: count }),
-                },
-              ]}
-            />
-          )}
-        </span>
-      </li>
-    );
-  };
-
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ul className="flex flex-wrap items-center gap-2" aria-label="Carpetas">
-          {chip("all", "Todas", tags.length)}
-          {folders.length > 0 && chip("loose", "Sin carpeta", looseCount)}
-          {folders.map((f) => chip(f.id, f.name, tags.filter((t) => t.folder_id === f.id).length, "folder"))}
-        </ul>
-
-        <div className="flex gap-2">
-          <button type="button" onClick={() => setModal({ type: "newFolder" })} className={btnSecondary}>
-            <Icon name="folder" className="size-4" /> Crear carpeta
-          </button>
-          <button type="button" onClick={() => setModal({ type: "newTag" })} className={btnPrimary}>
-            <Icon name="plus" className="size-4" /> Crear etiqueta
-          </button>
-        </div>
-      </div>
-
-      {!foldersReady && (
-        <p className="flex items-start gap-2 rounded-xl bg-panel p-3 text-sm text-muted">
-          <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
-          Para usar carpetas falta aplicar la migración 0005 en Supabase. Mientras tanto las etiquetas funcionan sueltas.
-        </p>
-      )}
-      {error && !modal && (
-        <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-950/40 px-4 py-3 text-sm text-red-300">
-          <Icon name="alert" className="mt-0.5 size-4 shrink-0" /> {error}
-        </p>
-      )}
-
-      <label className="relative block">
-        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+    <div className="flex flex-col gap-4">
+      <label className="relative block w-full max-w-[17rem]">
+        <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          placeholder="Buscar etiqueta"
-          aria-label="Buscar etiqueta"
-          className={`${field} pl-10`}
+          placeholder="Buscar por nombre de etiqueta"
+          aria-label="Buscar por nombre de etiqueta"
+          className={`${field} truncate py-2 pl-9`}
         />
       </label>
 
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[560px] text-left text-sm">
-          <thead className="text-xs text-zinc-300">
-            <tr className="border-b border-line bg-raised">
-              <th className="px-4 py-3 font-medium">Etiqueta</th>
-              <th className="px-4 py-3 font-medium">Carpeta</th>
-              <th className="px-4 py-3 text-right font-medium">Chats</th>
-              <th className="w-14 px-3 py-3">
-                <span className="sr-only">Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((t) => {
-              const f = folderOf(t);
-              return (
-                <tr key={t.id} className="border-b border-line transition last:border-b-0 hover:bg-raised/50">
-                  <td className="px-4 py-3">
-                    <span className="flex items-center gap-2.5 font-medium">
-                      <span className="size-2 shrink-0 rounded-full bg-lime" aria-hidden />
-                      {t.name}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {f ? (
-                      <button
-                        type="button"
-                        onClick={() => setView(f.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-2.5 py-1 text-xs text-zinc-200 transition hover:text-white"
-                      >
-                        <Icon name="folder" className="size-3.5 text-muted" /> {f.name}
+      <section className="overflow-hidden rounded-2xl border border-line bg-panel">
+        <header className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+          <h1 className="text-2xl font-semibold">Etiquetas</h1>
+          <button type="button" onClick={() => setModal({ type: "newTag" })} className={btnPrimary}>
+            <Icon name="plus" className="size-4" /> Nueva etiqueta
+          </button>
+        </header>
+
+        {/* Folders */}
+        <ul className="grid gap-3 px-6 py-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carpetas">
+          {folders.map((f) => {
+            const active = folderId === f.id;
+            const count = tags.filter((t) => t.folder_id === f.id).length;
+            return (
+              <li
+                key={f.id}
+                className={`flex items-center rounded-xl border transition ${
+                  active ? "border-limetext bg-raised ring-4 ring-limetext/10" : "border-line hover:border-zinc-600"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setFolderId(active ? null : f.id)}
+                  aria-pressed={active}
+                  title={active ? "Quitar el filtro" : `Ver solo ${f.name}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
+                >
+                  <Icon name="folder" className="size-6 shrink-0 text-limetext" />
+                  <span className="truncate font-medium">{f.name}</span>
+                  <span className="ml-auto text-xs tabular-nums text-muted">{count}</span>
+                </button>
+                <PopMenu
+                  label={`Opciones de la carpeta ${f.name}`}
+                  className="mr-2 size-8"
+                  items={[
+                    { label: "Renombrar", icon: "edit", onSelect: () => setModal({ type: "renameFolder", folder: f }) },
+                    {
+                      label: "Eliminar carpeta",
+                      icon: "trash",
+                      danger: true,
+                      onSelect: () => setConfirm({ kind: "folder", ids: [f.id], name: f.name, count }),
+                    },
+                  ]}
+                />
+              </li>
+            );
+          })}
+          <li>
+            <button
+              type="button"
+              onClick={() => setModal({ type: "newFolder" })}
+              className="flex h-full min-h-14 w-full items-center gap-3 rounded-xl border border-dashed border-zinc-700 px-4 py-3 text-left text-muted transition hover:border-limetext hover:text-white"
+            >
+              <Icon name="plus" className="size-6 shrink-0" />
+              <span className="font-medium">Nueva carpeta</span>
+            </button>
+          </li>
+        </ul>
+
+        {!foldersReady && (
+          <p className="mx-6 mb-4 flex items-start gap-2 rounded-xl bg-raised p-3 text-sm text-muted">
+            <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
+            Para usar carpetas falta aplicar la migración 0005 en Supabase. Mientras tanto las etiquetas funcionan sueltas.
+          </p>
+        )}
+        {error && !modal && !confirm && (
+          <p role="alert" className="mx-6 mb-4 flex items-start gap-2 rounded-xl bg-red-950/40 px-4 py-3 text-sm text-red-300">
+            <Icon name="alert" className="mt-0.5 size-4 shrink-0" /> {error}
+          </p>
+        )}
+
+        {/* What is ticked */}
+        {chosen.length > 0 && (
+          <div className="mx-6 mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-raised px-4 py-2.5 text-sm">
+            <span className="font-medium">
+              {chosen.length} {chosen.length === 1 ? "seleccionada" : "seleccionadas"}
+            </span>
+            {folders.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setModal({ type: "moveTags", ids: chosen, label: `${chosen.length} etiquetas`, current: null })}
+                className="inline-flex items-center gap-1.5 text-muted transition hover:text-white"
+              >
+                <Icon name="folder" className="size-4" /> Agregar a una carpeta
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const sum = tags.filter((t) => chosen.includes(t.id)).reduce((n, t) => n + t.count, 0);
+                setConfirm({ kind: "tags", ids: chosen, name: `${chosen.length} etiquetas`, count: sum });
+              }}
+              className="inline-flex items-center gap-1.5 text-red-400 transition hover:text-red-300"
+            >
+              <Icon name="trash" className="size-4" /> Eliminar
+            </button>
+            <button type="button" onClick={() => setPicked([])} className="ml-auto text-muted transition hover:text-white">
+              Quitar selección
+            </button>
+          </div>
+        )}
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead>
+              <tr className="border-y border-line text-muted">
+                <th className="w-14 py-3 pl-6">
+                  <input
+                    type="checkbox"
+                    checked={allChosen}
+                    onChange={() => setPicked(allChosen ? [] : shownIds)}
+                    aria-label="Seleccionar todas"
+                    disabled={rows.length === 0}
+                    className="size-[18px] cursor-pointer accent-lime"
+                  />
+                </th>
+                <th className="px-2 py-3 text-base font-medium text-white">
+                  Nombre
+                  {activeFolder && (
+                    <span className="ml-3 inline-flex items-center gap-1.5 rounded-lg bg-raised px-2.5 py-1 align-middle text-xs font-normal text-zinc-200">
+                      <Icon name="folder" className="size-3.5 text-limetext" /> {activeFolder.name}
+                      <button type="button" onClick={() => setFolderId(null)} aria-label="Quitar el filtro de carpeta" className="text-muted hover:text-white">
+                        <Icon name="x" className="size-3" />
                       </button>
-                    ) : (
-                      <span className="text-muted">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{t.count.toLocaleString("es")}</td>
-                  <td className="px-3 py-3 text-right">
-                    <PopMenu label={`Opciones de ${t.name}`} items={rowMenu(t)} />
+                    </span>
+                  )}
+                </th>
+                <th className="hidden px-2 py-3 font-medium sm:table-cell">Carpeta</th>
+                <th className="px-2 py-3 text-right font-medium">Chats</th>
+                <th className="w-14 py-3 pr-4">
+                  <span className="sr-only">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((t) => {
+                const f = folderOf(t);
+                const on = chosen.includes(t.id);
+                return (
+                  <tr key={t.id} className={`border-b border-line transition last:border-b-0 ${on ? "bg-raised" : "hover:bg-raised/50"}`}>
+                    <td className="py-3 pl-6">
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => setPicked((p) => (on ? p.filter((x) => x !== t.id) : [...p, t.id]))}
+                        aria-label={`Seleccionar ${t.name}`}
+                        className="size-[18px] cursor-pointer accent-lime"
+                      />
+                    </td>
+                    <td className="px-2 py-3">
+                      <span className="flex items-center gap-2.5 font-medium">
+                        <span className="size-2 shrink-0 rounded-full bg-lime" aria-hidden />
+                        {t.name}
+                      </span>
+                    </td>
+                    <td className="hidden px-2 py-3 sm:table-cell">
+                      {f ? (
+                        <button
+                          type="button"
+                          onClick={() => setFolderId(f.id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-raised px-2.5 py-1 text-xs text-zinc-200 transition hover:text-white"
+                        >
+                          <Icon name="folder" className="size-3.5 text-muted" /> {f.name}
+                        </button>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td className="px-2 py-3 text-right tabular-nums text-muted">{t.count.toLocaleString("es")}</td>
+                    <td className="py-3 pr-4 text-right">
+                      <PopMenu label={`Opciones de ${t.name}`} items={rowMenu(t)} />
+                    </td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center">
+                    <p className="font-medium">
+                      {needle ? "Ninguna etiqueta coincide" : tags.length === 0 ? "Aún no tienes etiquetas" : "No hay etiquetas aquí"}
+                    </p>
+                    <p className="mt-1 text-sm text-muted">
+                      {needle
+                        ? "Prueba con otra palabra."
+                        : tags.length === 0
+                          ? "Crea la primera con el botón Nueva etiqueta, o desde la ficha de cualquier chat."
+                          : "Quita el filtro de carpeta o crea una etiqueta nueva."}
+                    </p>
                   </td>
                 </tr>
-              );
-            })}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-12 text-center">
-                  <p className="font-medium">
-                    {needle ? "Ninguna etiqueta coincide" : tags.length === 0 ? "Aún no tienes etiquetas" : "No hay etiquetas aquí"}
-                  </p>
-                  <p className="mt-1 text-sm text-muted">
-                    {needle
-                      ? "Prueba con otra palabra."
-                      : tags.length === 0
-                        ? "Crea la primera con el botón Crear etiqueta, o desde la ficha de cualquier chat."
-                        : "Elige otra carpeta o crea una etiqueta nueva."}
-                  </p>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* New tag */}
-      <Dialog open={modal?.type === "newTag"} title="Crear etiqueta" onClose={close}>
-        <form ref={form} onSubmit={(e) => submit(e, (d) => createTag(undefined, d))} className="flex flex-col gap-4">
+      <Dialog open={modal?.type === "newTag"} title="Nueva etiqueta" onClose={close}>
+        <form onSubmit={(e) => submit(e, (d) => createTag(undefined, d))} className="flex flex-col gap-4">
           <Field label="Nombre">
             <input name="name" required maxLength={30} autoFocus placeholder="Ej: cliente VIP" className={field} />
           </Field>
           {folders.length > 0 && (
             <Field label="Carpeta">
-              <Dropdown name="folder_id" label="Carpeta" defaultValue={folders.some((f) => f.id === view) ? view : ""} options={folderOptions} />
+              <Dropdown name="folder_id" label="Carpeta" defaultValue={folderId ?? ""} options={folderOptions} />
             </Field>
           )}
           <Actions busy={busy} label="Crear etiqueta" error={error} onCancel={close} />
@@ -257,7 +326,7 @@ export function TagsBoard({
       </Dialog>
 
       {/* New folder */}
-      <Dialog open={modal?.type === "newFolder"} title="Crear carpeta" description="Agrupa etiquetas parecidas." onClose={close}>
+      <Dialog open={modal?.type === "newFolder"} title="Nueva carpeta" description="Agrupa etiquetas parecidas." onClose={close}>
         <form onSubmit={(e) => submit(e, (d) => createFolder(undefined, d))} className="flex flex-col gap-4">
           <Field label="Nombre">
             <input name="name" required maxLength={30} autoFocus placeholder="Ej: Ventas, Soporte" className={field} />
@@ -297,20 +366,28 @@ export function TagsBoard({
         )}
       </Dialog>
 
-      {/* File a tag in a folder */}
+      {/* File one or several tags in a folder */}
       <Dialog
-        open={modal?.type === "moveTag"}
-        title={modal?.type === "moveTag" && folderOf(modal.tag) ? "Cambiar de carpeta" : "Agregar a una carpeta"}
-        description={modal?.type === "moveTag" ? `Etiqueta: ${modal.tag.name}` : undefined}
+        open={modal?.type === "moveTags"}
+        title="Agregar a una carpeta"
+        description={modal?.type === "moveTags" ? modal.label : undefined}
         onClose={close}
       >
-        {modal?.type === "moveTag" && (
+        {modal?.type === "moveTags" && (
           <form
-            onSubmit={(e) => submit(e, (d) => moveTag(modal.tag.id, String(d.get("folder_id") ?? "") || null))}
+            onSubmit={(e) =>
+              submit(e, async (d) => {
+                const folder = String(d.get("folder_id") ?? "") || null;
+                const results = await Promise.all(modal.ids.map((id) => moveTag(id, folder)));
+                const failed = results.find((r) => r?.error);
+                if (failed) return failed;
+                setPicked([]);
+              })
+            }
             className="flex flex-col gap-4"
           >
             <Field label="Carpeta">
-              <Dropdown name="folder_id" label="Carpeta" defaultValue={modal.tag.folder_id ?? ""} options={folderOptions} />
+              <Dropdown name="folder_id" label="Carpeta" defaultValue={modal.current ?? ""} options={folderOptions} />
             </Field>
             <Actions busy={busy} label="Guardar" error={error} onCancel={close} />
           </form>
@@ -332,7 +409,7 @@ export function TagsBoard({
       <ConfirmDialog
         open={confirm !== null}
         pending={busy}
-        title={confirm?.kind === "folder" ? "¿Eliminar esta carpeta?" : "¿Eliminar esta etiqueta?"}
+        title={confirm?.kind === "folder" ? "¿Eliminar esta carpeta?" : confirm && confirm.ids.length > 1 ? "¿Eliminar estas etiquetas?" : "¿Eliminar esta etiqueta?"}
         description={
           confirm?.kind === "folder" ? (
             <>
@@ -353,10 +430,12 @@ export function TagsBoard({
           if (!target) return;
           run(
             async () => {
-              if (target.kind === "tag") await deleteTag(target.id);
-              else {
-                await deleteFolder(target.id);
-                if (view === target.id) setView("all");
+              if (target.kind === "folder") {
+                await deleteFolder(target.ids[0]);
+                if (folderId === target.ids[0]) setFolderId(null);
+              } else {
+                await Promise.all(target.ids.map((id) => deleteTag(id)));
+                setPicked((p) => p.filter((id) => !target.ids.includes(id)));
               }
             },
             () => setConfirm(null),
