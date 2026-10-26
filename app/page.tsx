@@ -146,6 +146,15 @@ export default function Home() {
                 </li>
               ))}
             </ol>
+            <div className="flex flex-col items-start gap-4 rounded-2xl bg-lime p-6 text-ink sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="flex flex-col gap-1">
+                <h3 className="text-xl font-semibold">Míralo funcionando en 2 minutos.</h3>
+                <p className="text-sm text-ink/70">
+                  Crea un bot de prueba y chatea con él. Sin correo, sin contraseña y sin conectar nada.
+                </p>
+              </div>
+              <DemoButton className="shrink-0 rounded-xl bg-ink px-6 py-3 text-base font-semibold text-limetext transition hover:bg-zinc-800 disabled:opacity-60" />
+            </div>
           </div>
         </section>
 
