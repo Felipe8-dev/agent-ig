@@ -8,6 +8,7 @@ import { formatDateTime, getTimeZone } from "@/lib/time";
 
 export type ContactCard = {
   id: string;
+  igId: string;
   name: string;
   username: string | null;
   pic: string | null;
@@ -17,6 +18,7 @@ export type ContactCard = {
   youFollow: boolean | null;
   bot: string | null;
   botState: string;
+  paused: boolean;
   firstAt: string | null;
   lastAt: string | null;
   fromCustomer: number;
@@ -57,6 +59,7 @@ export async function loadContactCard(id: string): Promise<{ card?: ContactCard;
   return {
     card: {
       id: c.id,
+      igId: c.ig_sender_id,
       name: customerName(c),
       username: c.customer_username,
       pic: c.customer_pic,
@@ -65,6 +68,7 @@ export async function loadContactCard(id: string): Promise<{ card?: ContactCard;
       followsYou: c.customer_follows_you,
       youFollow: c.you_follow_customer,
       bot: (c.bots as unknown as { name: string } | null)?.name ?? null,
+      paused,
       botState: paused
         ? c.paused_until?.startsWith(PAUSE_FOREVER_YEAR)
           ? "En pausa"
