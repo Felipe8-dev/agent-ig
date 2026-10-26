@@ -7,7 +7,7 @@ import { profileIsStale, syncStaleProfiles } from "@/lib/customer-profiles";
 import { requireUser } from "@/lib/supabase/server";
 import { formatRelative, getTimeZone, hoursAgo, startOfDay } from "@/lib/time";
 import { ConversationDetail } from "./detail";
-import { FilterBar, type ActiveFilter, type FilterGroup } from "./filter-bar";
+import { FilterBar, type FilterGroup } from "./filter-bar";
 
 const ESTADOS = [
   ["", "Todas"],
@@ -99,11 +99,6 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
 
   const hasFilters = Boolean(filters.t || filters.estado || filters.tag || filters.bot || filters.q);
 
-  const labelOf = (list: readonly (readonly [string, string])[], value?: string) =>
-    list.find(([v]) => v === (value ?? ""))?.[1] ?? "";
-  const tagName = tags?.find((t) => t.id === filters.tag)?.name;
-  const botName = bots?.find((b) => b.id === filters.bot)?.name;
-
   const groups: FilterGroup[] = [
     {
       key: "estado",
@@ -156,13 +151,6 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
       : []),
   ];
 
-  const activeFilters: ActiveFilter[] = [
-    filters.estado && { group: "estado", label: labelOf(ESTADOS, filters.estado), clearHref: hrefWith(filters, { estado: "" }) },
-    filters.t && { group: "t", label: labelOf(TIEMPOS, filters.t), clearHref: hrefWith(filters, { t: "" }) },
-    filters.tag && tagName && { group: "tag", label: tagName, clearHref: hrefWith(filters, { tag: "" }) },
-    filters.bot && botName && { group: "bot", label: botName, clearHref: hrefWith(filters, { bot: "" }) },
-  ].filter((f): f is ActiveFilter => Boolean(f));
-
   return (
     <main className="flex min-h-0 flex-1">
       <section
@@ -171,21 +159,22 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         <div className="flex flex-col gap-3 border-b border-line p-4">
           <h1 className="text-xl font-semibold tracking-tight">Conversaciones</h1>
 
-          <form action="/dashboard/conversaciones" role="search" className="relative">
-            {(["t", "estado", "tag", "bot"] as const).map((k) =>
-              filters[k] ? <input key={k} type="hidden" name={k} value={filters[k]} /> : null,
-            )}
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input
-              name="q"
-              defaultValue={filters.q}
-              aria-label="Buscar conversaciones"
-              placeholder="Buscar por nombre, @usuario o mensaje"
-              className={`${field} py-2 pl-9`}
-            />
-          </form>
-
-          <FilterBar groups={groups} active={activeFilters} clearAllHref={hrefWith({ c: filters.c }, {})} />
+          <div className="flex gap-2">
+            <form action="/dashboard/conversaciones" role="search" className="relative min-w-0 flex-1">
+              {(["t", "estado", "tag", "bot"] as const).map((k) =>
+                filters[k] ? <input key={k} type="hidden" name={k} value={filters[k]} /> : null,
+              )}
+              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <input
+                name="q"
+                defaultValue={filters.q}
+                aria-label="Buscar conversaciones"
+                placeholder="Buscar por nombre, @usuario o mensaje"
+                className={`${field} py-2.5 pl-9`}
+              />
+            </form>
+            <FilterBar groups={groups} clearAllHref={hrefWith({ c: filters.c }, {})} />
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto">
