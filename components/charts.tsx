@@ -553,33 +553,52 @@ export function BotBars({ rows }: { rows: { id: string; name: string; value: num
 // ---------------------------------------------------------------------------------------------------------------
 // Ring: a rate as a progress ring, with the figure in the middle.
 
-export function RateRing({ rate, hasData, label, size = 76 }: { rate: number; hasData: boolean; label: string; size?: number }) {
-  const stroke = 8;
+export function RateRing({
+  rate,
+  hasData,
+  label,
+  size = 76,
+  bare = false,
+}: {
+  rate: number;
+  hasData: boolean;
+  label: string;
+  size?: number;
+  /** Only the ring, without the figure inside or the label beside it. */
+  bare?: boolean;
+}) {
+  const stroke = bare ? 6 : 8;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const progress = hasData ? Math.min(Math.max(rate, 0), 100) / 100 : 0;
-  return (
-    <div className="flex items-center gap-3.5">
-      <div className="relative shrink-0" style={{ width: size, height: size }}>
-        <svg width={size} height={size} className="-rotate-90" role="img" aria-label={hasData ? `${label}: ${Math.round(rate)} %` : label}>
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-raised" />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={circ}
-            strokeDashoffset={circ * (1 - progress)}
-            className="stroke-limetext"
-            style={{ transition: "stroke-dashoffset .6s ease" }}
-          />
-        </svg>
+  const ring = (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90" role="img" aria-label={hasData ? `${label}: ${Math.round(rate)} %` : label}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-raised" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={circ * (1 - progress)}
+          className="stroke-limetext"
+          style={{ transition: "stroke-dashoffset .6s ease" }}
+        />
+      </svg>
+      {!bare && (
         <span className="absolute inset-0 grid place-items-center font-display text-lg font-semibold tabular-nums">
           {hasData ? `${Math.round(rate)}%` : "—"}
         </span>
-      </div>
+      )}
+    </div>
+  );
+  if (bare) return ring;
+  return (
+    <div className="flex items-center gap-3.5">
+      {ring}
       <span className="text-sm text-muted">{label}</span>
     </div>
   );

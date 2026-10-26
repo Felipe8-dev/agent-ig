@@ -119,9 +119,9 @@ export default async function Dashboard() {
             accent={pending > 0}
           />
           <Figure
-            label="Conversaciones hoy"
+            label="Chats de hoy"
             value={todayCount ?? 0}
-            hint={todayCount === 1 ? "chat con mensajes hoy" : "chats con mensajes hoy"}
+            hint="con mensajes hoy"
             href="/dashboard/conversaciones?t=hoy"
           />
           <Figure
@@ -137,9 +137,15 @@ export default async function Dashboard() {
             href="/dashboard/bots"
           />
         </div>
-        <div className="col-span-2 flex items-center justify-center rounded-xl p-3 lg:col-span-1">
-          <RateRing rate={total > 0 ? ((total - pending) / total) * 100 : 0} hasData={total > 0} label="atendidas" />
-        </div>
+        <Figure
+          label="Atendidas"
+          value={total > 0 ? Math.round(((total - pending) / total) * 100) : 0}
+          unit="%"
+          hint={total > 0 ? `de ${total.toLocaleString("es")} ${total === 1 ? "chat" : "chats"}` : "aún sin chats"}
+          href="/dashboard/conversaciones"
+          ring={total > 0 ? ((total - pending) / total) * 100 : 0}
+          span
+        />
       </section>
 
       <TrendCard labels={activity.labels} received={activity.received} sent={activity.sent} />
@@ -199,29 +205,47 @@ export default async function Dashboard() {
   );
 }
 
+// Every cell has the same three rows (label, figure, hint), each on one line, so figures sit at the same height.
 function Figure({
   label,
   value,
+  unit,
   hint,
   href,
   accent,
+  ring,
+  span,
 }: {
   label: string;
   value: number;
+  unit?: string;
   hint: string;
   href: string;
   accent?: boolean;
+  /** A progress ring drawn beside the figure (0-100). */
+  ring?: number;
+  /** Take the full width on a phone, where the strip is two columns. */
+  span?: boolean;
 }) {
   return (
-    <Link href={href} className="group flex flex-col gap-1 rounded-xl p-3 transition hover:bg-raised">
-      <span className="flex items-center gap-2 text-sm text-muted transition group-hover:text-white">
+    <Link
+      href={href}
+      className={`group flex min-w-0 flex-col justify-between gap-2 rounded-xl p-3 transition hover:bg-raised ${
+        span ? "col-span-2 lg:col-span-1" : ""
+      }`}
+    >
+      <span className="flex items-center gap-2 truncate whitespace-nowrap text-sm text-muted transition group-hover:text-white">
         {label}
         <NavPending to={href} />
       </span>
-      <span className={`font-display text-5xl font-semibold leading-none tabular-nums ${accent ? "text-limetext" : ""}`}>
-        {value.toLocaleString("es")}
+      <span className="flex h-12 items-center gap-3">
+        <span className={`font-display text-5xl font-semibold leading-none tabular-nums ${accent ? "text-limetext" : ""}`}>
+          {value.toLocaleString("es")}
+          {unit && <span className="ml-0.5 text-3xl">{unit}</span>}
+        </span>
+        {ring !== undefined && <RateRing rate={ring} hasData label={label} size={40} bare />}
       </span>
-      <span className="text-xs text-muted">{hint}</span>
+      <span className="truncate whitespace-nowrap text-xs text-muted">{hint}</span>
     </Link>
   );
 }
