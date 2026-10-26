@@ -171,7 +171,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         className={`${filters.c ? "hidden lg:flex" : "flex"} w-full flex-col border-r border-line lg:w-[400px] lg:shrink-0`}
       >
         <div className="flex flex-col gap-3 border-b border-line p-4">
-          <h1 className="text-xl font-semibold tracking-tight">Conversaciones</h1>
+          <h1 className="text-2xl font-semibold">Conversaciones</h1>
 
           <form action="/dashboard/conversaciones" role="search" className="relative">
             {(["t", "estado", "tag", "bot"] as const).map((k) =>

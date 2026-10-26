@@ -7,8 +7,8 @@ type Theme = "system" | "dark" | "light";
 
 const OPTIONS: { id: Theme; label: string; icon: IconName }[] = [
   { id: "system", label: "Sistema", icon: "monitor" },
-  { id: "dark", label: "Negro", icon: "moon" },
-  { id: "light", label: "Blanco", icon: "sun" },
+  { id: "dark", label: "Oscuro", icon: "moon" },
+  { id: "light", label: "Claro", icon: "sun" },
 ];
 
 // The shell reads data-theme; dark is the default and has no attribute.

@@ -46,7 +46,7 @@ export default async function Dashboard() {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-8 lg:px-8 lg:py-10">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight">Inicio</h1>
+          <h1 className="text-3xl font-semibold">Inicio</h1>
           <p className="text-muted">{finding}</p>
         </div>
         <Link
@@ -152,7 +152,7 @@ function Figure({
 }) {
   return (
     <Link href={href} className="group flex flex-col gap-1">
-      <dd className={`text-4xl font-semibold tabular-nums tracking-tight ${accent ? "text-limetext" : ""}`}>
+      <dd className={`font-display text-5xl font-semibold tabular-nums ${accent ? "text-limetext" : ""}`}>
         {value.toLocaleString("es")}
         {suffix && <span className="ml-2 text-base font-normal text-muted">{suffix}</span>}
       </dd>

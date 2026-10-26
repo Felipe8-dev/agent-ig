@@ -1,23 +1,37 @@
 @import "tailwindcss";
 
-/* Single dark theme: near-black surfaces with a lime accent. */
+/*
+ * Palette and type taken from VolteOS: night blue as the base, "volt" yellow-green as the accent, Inter for text and
+ * Barlow Semi Condensed for titles and figures. The dark theme is the default; the light one is VolteOS's own.
+ */
 @theme {
-  --color-ink: #0a0a0a;
-  --color-panel: #121212;
-  --color-raised: #1a1a1a;
-  --color-line: #262626;
-  --color-muted: #8f8f8f;
-  --color-lime: #c6ff3d;
-  --color-lime-dim: #a8e01f;
+  --color-ink: #08101f;
+  --color-panel: #0d1a2f;
+  --color-raised: #14253f;
+  --color-line: #1f3354;
+  --color-muted: #8696ae;
+  --color-lime: #c8f03a;
+  --color-lime-dim: #b2d82e;
   /* text on top of a lime fill */
-  --color-onlime: #0a0a0a;
+  --color-onlime: #0b1524;
   /* lime used as text or a thin line: the same colour here, a darker green on light surfaces */
-  --color-limetext: #c6ff3d;
+  --color-limetext: #c8f03a;
+  /* blue-tinted greys in place of Tailwind's neutral zinc, so every tone belongs to the same family */
+  --color-white: #f3f6fb;
+  --color-zinc-100: #eef2f8;
+  --color-zinc-200: #dbe3ef;
+  --color-zinc-300: #c1ccdc;
+  --color-zinc-400: #9aa9bf;
+  --color-zinc-500: #75849c;
+  --color-zinc-600: #4a5a74;
+  --color-zinc-700: #334560;
+  --color-zinc-800: #223552;
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 :root {
@@ -26,60 +40,68 @@
 
 body {
   background: var(--color-ink);
-  color: #f2f2f2;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--color-white);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Light theme for the panel. The dark palette is the default; the shell's data-theme picks light or follows the system. */
+/* Titles use the display face, as in VolteOS. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* VolteOS light theme for the panel. Dark is the default; the shell's data-theme picks light or follows the system. */
 .app-shell[data-theme="light"] {
   color-scheme: light;
-  --color-ink: #f6f6f7;
+  --color-ink: #edf0f4;
   --color-panel: #ffffff;
-  --color-raised: #eeeff1;
-  --color-line: #dcdde1;
-  --color-muted: #62646b;
+  --color-raised: #f3f5f9;
+  --color-line: #dde3eb;
+  --color-muted: #5f6e84;
   --color-limetext: #5f9400;
+  --color-onlime: #0b1524;
   /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
-  --color-white: #0a0a0a;
-  --color-zinc-100: #18181b;
-  --color-zinc-200: #27272a;
-  --color-zinc-300: #3f3f46;
-  --color-zinc-400: #52525b;
-  --color-zinc-500: #71717a;
-  --color-zinc-600: #a1a1aa;
-  --color-zinc-700: #d4d4d8;
-  --color-zinc-800: #e4e4e7;
-  --color-red-300: #b91c1c;
-  --color-red-400: #dc2626;
+  --color-white: #0b1524;
+  --color-zinc-100: #0b1524;
+  --color-zinc-200: #162133;
+  --color-zinc-300: #2b384b;
+  --color-zinc-400: #3d4b60;
+  --color-zinc-500: #5f6e84;
+  --color-zinc-600: #a6b2c3;
+  --color-zinc-700: #c3ccd8;
+  --color-zinc-800: #dde3eb;
+  --color-red-300: #991b1b;
+  --color-red-400: #b91c1c;
   --color-red-900: #fca5a5;
   --color-red-950: #fee2e2;
-  --color-sky-400: #0369a1;
+  --color-sky-400: #1e4a8a;
 }
 
 @media (prefers-color-scheme: light) {
   .app-shell[data-theme="system"] {
-  color-scheme: light;
-  --color-ink: #f6f6f7;
-  --color-panel: #ffffff;
-  --color-raised: #eeeff1;
-  --color-line: #dcdde1;
-  --color-muted: #62646b;
-  --color-limetext: #5f9400;
-  /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
-  --color-white: #0a0a0a;
-  --color-zinc-100: #18181b;
-  --color-zinc-200: #27272a;
-  --color-zinc-300: #3f3f46;
-  --color-zinc-400: #52525b;
-  --color-zinc-500: #71717a;
-  --color-zinc-600: #a1a1aa;
-  --color-zinc-700: #d4d4d8;
-  --color-zinc-800: #e4e4e7;
-  --color-red-300: #b91c1c;
-  --color-red-400: #dc2626;
-  --color-red-900: #fca5a5;
-  --color-red-950: #fee2e2;
-  --color-sky-400: #0369a1;
+    color-scheme: light;
+    --color-ink: #edf0f4;
+    --color-panel: #ffffff;
+    --color-raised: #f3f5f9;
+    --color-line: #dde3eb;
+    --color-muted: #5f6e84;
+    --color-limetext: #5f9400;
+    --color-onlime: #0b1524;
+    --color-white: #0b1524;
+    --color-zinc-100: #0b1524;
+    --color-zinc-200: #162133;
+    --color-zinc-300: #2b384b;
+    --color-zinc-400: #3d4b60;
+    --color-zinc-500: #5f6e84;
+    --color-zinc-600: #a6b2c3;
+    --color-zinc-700: #c3ccd8;
+    --color-zinc-800: #dde3eb;
+    --color-red-300: #991b1b;
+    --color-red-400: #b91c1c;
+    --color-red-900: #fca5a5;
+    --color-red-950: #fee2e2;
+    --color-sky-400: #1e4a8a;
   }
 }
 
@@ -116,5 +138,5 @@ body {
 
 ::selection {
   background: var(--color-lime);
-  color: var(--color-ink);
+  color: var(--color-onlime);
 }

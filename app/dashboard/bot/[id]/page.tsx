@@ -34,7 +34,7 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{bot.name}</h1>
+            <h1 className="text-3xl font-semibold">{bot.name}</h1>
             <StatusPill active={bot.active} />
           </div>
           <Link

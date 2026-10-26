@@ -38,7 +38,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           {email.slice(0, 1)}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">Mi cuenta</h1>
+          <h1 className="truncate text-3xl font-semibold">Mi cuenta</h1>
           <p className="truncate text-sm text-muted">
             {email} · desde {new Date(user.created_at).toLocaleDateString("es", { month: "long", year: "numeric" })} ·{" "}
             {botCount ?? 0} {botCount === 1 ? "bot" : "bots"}

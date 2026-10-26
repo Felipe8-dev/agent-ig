@@ -51,7 +51,7 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight">Mis bots</h1>
+          <h1 className="text-3xl font-semibold">Mis bots</h1>
           <p className="text-muted">Cada cuenta de Instagram puede tener un bot activo a la vez.</p>
         </div>
         <form action={createBot}>
