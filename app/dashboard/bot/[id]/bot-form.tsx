@@ -240,7 +240,7 @@ export function BotForm({
                   options={Object.entries(PROVIDERS).map(([id, p]) => ({
                     value: id,
                     label: p.label,
-                    hint: p.requiresKey ? "Usa tu propia API key" : "Gratis, sin API key",
+                    hint: p.requiresKey ? "Usa tu propia API key" : undefined,
                   }))}
                 />
               </Field>
