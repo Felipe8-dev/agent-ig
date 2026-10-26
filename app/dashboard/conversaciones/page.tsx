@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { after } from "next/server";
+import { Suspense } from "react";
 import { Icon, InboxIllustration } from "@/components/icons";
 import { Avatar, btnSecondary, field } from "@/components/ui";
 import { customerName, isPaused } from "@/lib/conversations";
@@ -51,8 +52,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
     bot: one(sp.bot),
     q: one(sp.q)?.trim(),
   };
-  const { supabase } = await requireUser();
-  const tz = await getTimeZone();
+  const [{ supabase }, tz] = await Promise.all([requireUser(), getTimeZone()]);
 
   // Tags are deliberately not selected here: they live in the customer's profile panel, not in the list rows.
   let query = supabase
@@ -259,7 +259,9 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
 
       <section className={`${filters.c ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
         {filters.c ? (
-          <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
+          <Suspense key={filters.c} fallback={<DetailSkeleton />}>
+            <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
+          </Suspense>
         ) : (
           <div className="m-auto flex max-w-xs flex-col items-center gap-4 p-8 text-center">
             <InboxIllustration />
@@ -274,5 +276,22 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
       </section>
     </div>
     </main>
+  );
+}
+
+// Shown the moment a chat is picked, while its messages load.
+function DetailSkeleton() {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col" aria-busy>
+      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <span className="size-10 animate-pulse rounded-full bg-raised" />
+        <span className="h-4 w-40 animate-pulse rounded bg-raised" />
+      </div>
+      <div className="flex flex-1 flex-col justify-end gap-3 px-4 py-5">
+        <span className="h-9 w-2/5 animate-pulse self-start rounded-2xl bg-raised" />
+        <span className="h-9 w-1/3 animate-pulse self-end rounded-2xl bg-raised" />
+        <span className="h-9 w-1/2 animate-pulse self-start rounded-2xl bg-raised" />
+      </div>
+    </div>
   );
 }

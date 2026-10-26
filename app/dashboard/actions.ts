@@ -310,22 +310,21 @@ const ownerMessage = z.string().trim().min(1, "Escribe un mensaje.").max(1000, "
 // Reply to a customer from the panel. It goes out through the Instagram API, so it shows up in the app
 // exactly like a message typed there, and the bot stays quiet in this chat afterwards.
 export async function sendOwnerMessage(conversationId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  await ownedConversation(conversationId);
   const parsed = ownerMessage.safeParse(formData.get("text"));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const text = parsed.data;
 
+  // Ownership check and the reads run together; nothing is sent until the check has passed.
   const db = createAdminClient();
-  const { data: conversation } = await db
-    .from("conversations")
-    .select("id, ig_sender_id, paused_until, bots(ig_account_id)")
-    .eq("id", conversationId)
-    .single();
-  const accountId = (conversation?.bots as unknown as { ig_account_id: string | null } | null)?.ig_account_id;
-  if (!conversation || !accountId) return { error: "Este bot no tiene una cuenta de Instagram conectada." };
-
-  const [{ data: account }, { data: lastCustomer }] = await Promise.all([
-    db.from("ig_accounts").select("id, access_token, token_expires_at, needs_reconnect").eq("id", accountId).maybeSingle(),
+  const [, { data: conversation }, { data: lastCustomer }] = await Promise.all([
+    ownedConversation(conversationId),
+    db
+      .from("conversations")
+      .select(
+        "id, ig_sender_id, paused_until, bots(ig_account_id, ig_accounts(id, access_token, token_expires_at, needs_reconnect))",
+      )
+      .eq("id", conversationId)
+      .single(),
     db
       .from("messages")
       .select("created_at")
@@ -335,6 +334,12 @@ export async function sendOwnerMessage(conversationId: string, _prev: ActionStat
       .limit(1)
       .maybeSingle(),
   ]);
+  const bot = conversation?.bots as unknown as {
+    ig_account_id: string | null;
+    ig_accounts: { id: string; access_token: string; token_expires_at: string; needs_reconnect: boolean } | null;
+  } | null;
+  if (!conversation || !bot?.ig_account_id) return { error: "Este bot no tiene una cuenta de Instagram conectada." };
+  const account = bot.ig_accounts;
   if (!account) return { error: "La cuenta de Instagram ya no está conectada." };
   if (account.needs_reconnect) {
     return { error: "Instagram desconectó la cuenta. Reconéctala en Mi cuenta para poder responder." };
@@ -363,23 +368,24 @@ export async function sendOwnerMessage(conversationId: string, _prev: ActionStat
 
   // Saved after sending: Instagram echoes this message back with the same id, and the unique id makes whichever
   // of the two arrives second a no-op, so it is never stored twice.
-  const { error } = await db
-    .from("messages")
-    .insert({ conversation_id: conversationId, role: "assistant", content: text, ig_message_id: messageId, from_owner: true });
-  if (error && error.code !== "23505") console.error("[sendOwnerMessage] save failed", error);
-
   const takeover = new Date(Date.now() + TAKEOVER_MS).toISOString();
   // A longer pause set by hand ("siempre") is kept.
   const keepPause = isPaused(conversation.paused_until) && conversation.paused_until! > takeover;
-  await db
-    .from("conversations")
-    .update({
-      last_sender: "owner",
-      last_message_preview: text.slice(0, 200),
-      last_message_at: new Date().toISOString(),
-      ...(keepPause ? {} : { paused_until: takeover }),
-    })
-    .eq("id", conversationId);
+  const [{ error }] = await Promise.all([
+    db
+      .from("messages")
+      .insert({ conversation_id: conversationId, role: "assistant", content: text, ig_message_id: messageId, from_owner: true }),
+    db
+      .from("conversations")
+      .update({
+        last_sender: "owner",
+        last_message_preview: text.slice(0, 200),
+        last_message_at: new Date().toISOString(),
+        ...(keepPause ? {} : { paused_until: takeover }),
+      })
+      .eq("id", conversationId),
+  ]);
+  if (error && error.code !== "23505") console.error("[sendOwnerMessage] save failed", error);
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }

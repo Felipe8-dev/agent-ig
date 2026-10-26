@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { connection } from "next/server";
 
 export async function createClient() {
@@ -25,7 +26,9 @@ export async function createClient() {
   );
 }
 
-export async function requireUser() {
+// Memoised per request: the layout, the page and its children all ask for the user, and each uncached
+// call is a round trip to Supabase Auth.
+export const requireUser = cache(async () => {
   // Supabase reads Date.now() when loading the session, which Cache Components forbids during prerender.
   await connection();
   const supabase = await createClient();
@@ -34,4 +37,4 @@ export async function requireUser() {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Unauthorized");
   return { supabase, user };
-}
+});
