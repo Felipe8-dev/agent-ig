@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
   if (!user && path.startsWith("/dashboard")) {
     return withCookies(NextResponse.redirect(new URL("/login", request.url)), response);
   }
-  if (user && path === "/login") {
+  if (user && !user.is_anonymous && path === "/login") {
     return withCookies(NextResponse.redirect(new URL("/dashboard", request.url)), response);
   }
   return response;

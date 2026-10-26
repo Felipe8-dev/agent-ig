@@ -56,7 +56,7 @@ export function BotForm({
 }: {
   mode: "create" | "edit";
   bot: Bot;
-  accounts: { id: string; username: string }[];
+  accounts: { id: string; username: string; is_demo?: boolean }[];
   documents: { id: string; filename: string; created_at: string }[];
   // Each connected account's Instagram photo, rendered on the server because the token never reaches the browser.
   avatars?: Record<string, React.ReactNode>;
@@ -70,6 +70,7 @@ export function BotForm({
 }) {
   const router = useRouter();
   const creating = mode === "create";
+  const demo = accounts.some((a) => a.is_demo);
   const [state, setState] = useState<ActionState>(undefined);
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<BotStep>("training");
@@ -439,6 +440,18 @@ export function BotForm({
                 ]}
               />
             </Field>
+            {demo ? (
+              <p className="flex items-start gap-3 rounded-xl bg-panel p-4 text-sm text-muted ring-1 ring-line">
+                <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  En el demo tu bot se prueba en el celular. Para que responda DMs reales,{" "}
+                  <Link href="/login?modo=registro" className="font-medium text-limetext hover:underline">
+                    crea tu cuenta
+                  </Link>{" "}
+                  y conecta tu Instagram.
+                </span>
+              </p>
+            ) : (
             <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-panel p-4 ring-1 ring-line transition hover:ring-zinc-600">
               <span className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium">Responder DMs automáticamente</span>
@@ -447,6 +460,7 @@ export function BotForm({
               <input type="checkbox" name="active" defaultChecked={bot.active} className="peer sr-only" />
               <span className="relative h-7 w-12 shrink-0 rounded-full bg-zinc-700 transition after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-lime peer-checked:after:translate-x-5 peer-checked:after:bg-onlime peer-focus-visible:ring-4 peer-focus-visible:ring-limetext/25" />
             </label>
+            )}
           </Group>
 
           {creating && (

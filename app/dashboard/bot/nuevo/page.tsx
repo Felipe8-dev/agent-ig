@@ -9,7 +9,7 @@ import { BotWorkspace } from "../[id]/bot-workspace";
 // The phone is here from the start: it tests what is on the form, even before the bot exists.
 export default async function NewBotPage() {
   const { supabase, user } = await requireUser();
-  const { data: accounts } = await supabase.from("ig_accounts").select("id, username").order("created_at");
+  const { data: accounts } = await supabase.from("ig_accounts").select("id, username, is_demo").order("created_at");
 
   const blank = {
     id: "",
@@ -22,7 +22,8 @@ export default async function NewBotPage() {
     model: PROVIDERS.groq.models[0],
     has_api_key: false,
     active: false,
-    ig_account_id: null,
+    // A demo visitor starts with the showcase account already picked: the point is seeing it connected.
+    ig_account_id: accounts?.find((a) => a.is_demo)?.id ?? null,
   };
 
   return (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DemoButton } from "@/components/demo-button";
 import { InstagramIcon, Logo, btnPrimary, btnSecondary, card } from "@/components/ui";
 
 const steps = [
@@ -89,14 +90,12 @@ export default function Home() {
                 precios, horarios, envíos y pedidos, sin que tengas que estar pegado al celular.
               </p>
               <div className="flex flex-wrap gap-3">
-                <Link href="/login?modo=registro" className={`${btnPrimary} px-6 py-3 text-base`}>
+                <DemoButton className={`${btnPrimary} px-6 py-3 text-base`} />
+                <Link href="/login?modo=registro" className={`${btnSecondary} px-6 py-3 text-base`}>
                   Crear mi bot gratis
                 </Link>
-                <a href="#como-funciona" className={`${btnSecondary} px-6 py-3 text-base`}>
-                  Ver cómo funciona
-                </a>
               </div>
-              <p className="text-sm text-zinc-500">Sin tarjeta de crédito · Listo en 5 minutos</p>
+              <p className="text-sm text-zinc-500">Sin tarjeta ni registro para el demo · Listo en 5 minutos</p>
             </div>
 
             <div className={`${card} mx-auto w-full max-w-md overflow-hidden shadow-2xl shadow-lime/5`}>

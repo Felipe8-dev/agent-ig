@@ -20,7 +20,7 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
   if (!bot) notFound();
 
   const [{ data: accounts }, { data: documents }, { count: conversationCount }] = await Promise.all([
-    supabase.from("ig_accounts").select("id, username").order("created_at"),
+    supabase.from("ig_accounts").select("id, username, is_demo").order("created_at"),
     supabase.from("documents").select("id, filename, created_at").eq("bot_id", id).order("created_at"),
     supabase.from("conversations").select("id", { count: "exact", head: true }).eq("bot_id", id),
   ]);

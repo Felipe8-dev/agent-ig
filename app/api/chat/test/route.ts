@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { generateReply } from "@/lib/agent";
 import { decrypt } from "@/lib/crypto";
+import { DEMO_MAX_TEST_MESSAGES, isDemoUser } from "@/lib/demo";
 import { PROVIDERS, isProvider } from "@/lib/providers";
 import { isReplyLength } from "@/lib/reply-length";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -56,14 +57,26 @@ export async function POST(request: Request) {
   if (botId && !stored) return Response.json({ error: "Bot no encontrado" }, { status: 404 });
   if (!stored && !draft) return Response.json({ error: "Solicitud inválida" }, { status: 400 });
 
-  const provider = draft?.provider ?? stored?.provider ?? "groq";
+  // Demo visitors use the free model on our key, capped, so the demo can't be used to burn it.
+  const demo = isDemoUser(user);
+  if (demo) {
+    const used = Number(user.app_metadata?.demo_messages ?? 0);
+    if (used >= DEMO_MAX_TEST_MESSAGES) {
+      return Response.json({ error: "Llegaste al límite de mensajes del demo. Crea tu cuenta para seguir." }, { status: 429 });
+    }
+    await createAdminClient().auth.admin.updateUserById(user.id, {
+      app_metadata: { ...user.app_metadata, demo_messages: used + 1 },
+    });
+  }
+
+  const provider = demo ? "groq" : (draft?.provider ?? stored?.provider ?? "groq");
   if (!isProvider(provider)) return Response.json({ error: "Proveedor inválido" }, { status: 400 });
-  const model = (draft?.model || stored?.model || PROVIDERS[provider].models[0]).trim();
+  const model = demo ? PROVIDERS.groq.models[0] : (draft?.model || stored?.model || PROVIDERS[provider].models[0]).trim();
   const replyLength = draft?.replyLength ?? stored?.reply_length ?? "short";
 
   // A key typed on the form wins; otherwise the saved one (only if the provider did not change under it).
   const savedKey = stored?.api_key && stored.provider === provider ? decrypt(stored.api_key) : null;
-  const apiKey = draft?.apiKey?.trim() || savedKey;
+  const apiKey = demo ? null : draft?.apiKey?.trim() || savedKey;
   if (PROVIDERS[provider].requiresKey && !apiKey) {
     return Response.json(
       { error: `Para probar con ${PROVIDERS[provider].label} escribe tu API key en el paso "Modelo de IA".` },

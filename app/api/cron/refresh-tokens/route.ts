@@ -15,6 +15,7 @@ export async function GET(request: Request) {
     .from("ig_accounts")
     .select("id, access_token, token_expires_at")
     .eq("needs_reconnect", false)
+    .eq("is_demo", false)
     .lt("token_expires_at", new Date(Date.now() + CRON_REFRESH_WINDOW_MS).toISOString());
   if (error) throw error;
 

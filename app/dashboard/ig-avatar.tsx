@@ -16,12 +16,17 @@ export function IgAvatar(props: Props) {
 
 async function IgAvatarImage({ userId, accountId, username, size }: Props) {
   // access_token isn't readable by the user's own client, so read it with the admin client scoped to the owner.
-  const { data } = await createAdminClient()
+  const db = createAdminClient();
+  const { data } = await db
     .from("ig_accounts")
-    .select("access_token")
+    .select("access_token, demo_source_id")
     .eq("id", accountId)
     .eq("user_id", userId)
     .maybeSingle();
-  const src = data ? await getProfilePicture(data.access_token) : null;
+  // A demo mirror holds no token of its own; it shows the photo of the account it mirrors.
+  const token = data?.demo_source_id
+    ? (await db.from("ig_accounts").select("access_token").eq("id", data.demo_source_id).maybeSingle()).data?.access_token
+    : data?.access_token;
+  const src = token ? await getProfilePicture(token) : null;
   return <Avatar src={src} name={username} size={size} />;
 }

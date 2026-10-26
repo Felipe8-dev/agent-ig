@@ -3,6 +3,7 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { DemoButton } from "@/components/demo-button";
 import { Logo, btnPrimary, btnSecondary, field } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 
@@ -156,6 +157,12 @@ function AuthForm() {
         ))}
       </div>
 
+      {params.get("demo") === "error" && status.kind === "idle" && (
+        <p className="rounded-xl border border-red-900/60 bg-red-950/40 px-3.5 py-2.5 text-sm text-red-300">
+          No se pudo abrir el demo ahora. Intenta de nuevo en unos minutos.
+        </p>
+      )}
+
       {linkFailed && status.kind === "idle" && (
         <p className="rounded-xl border border-red-900/60 bg-red-950/40 px-3.5 py-2.5 text-sm text-red-300">
           El enlace no es válido o ya venció. Pide uno nuevo y usa el último correo que te llegue.
@@ -232,6 +239,14 @@ function AuthForm() {
       )}
 
       {status.kind === "error" && <p className="text-sm text-red-400">{status.message}</p>}
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3 text-xs text-zinc-600">
+          <span className="h-px flex-1 bg-line" /> o <span className="h-px flex-1 bg-line" />
+        </div>
+        <DemoButton className={`${btnSecondary} w-full`} />
+        <p className="text-center text-xs text-zinc-500">Sin correo ni contraseña. Dura 24 horas.</p>
+      </div>
     </div>
   );
 }

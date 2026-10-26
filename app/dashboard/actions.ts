@@ -9,6 +9,7 @@ import { collectMissing, type MissingField } from "@/lib/bot-validation";
 import { encrypt } from "@/lib/crypto";
 import { PROVIDERS, isProvider } from "@/lib/providers";
 import { PAUSE_FOREVER, TAKEOVER_MS, isPaused, replyDeadline } from "@/lib/conversations";
+import { DEMO_BLOCKED, DEMO_MAX_BOTS, isDemoUser } from "@/lib/demo";
 import { ensureFreshToken, flagIfTokenInvalid } from "@/lib/ig-accounts";
 import { IgApiError, sendMessage } from "@/lib/instagram";
 import { isReplyLength } from "@/lib/reply-length";
@@ -70,8 +71,19 @@ export async function createBotFull(_prev: ActionState, formData: FormData): Pro
   const { api_key, clear_api_key, ...fields } = parsed.data;
   void clear_api_key; // creating a bot has no saved key to clear
 
-  const { data: account } = await supabase.from("ig_accounts").select("id").eq("id", fields.ig_account_id!).maybeSingle();
+  const { data: account } = await supabase
+    .from("ig_accounts")
+    .select("id, is_demo")
+    .eq("id", fields.ig_account_id!)
+    .maybeSingle();
   if (!account) return { error: "Esa cuenta de Instagram ya no está conectada." };
+
+  // A demo bot is only for trying in the phone: it never goes live and the visitor can only make a few.
+  if (account.is_demo) {
+    const { count } = await supabase.from("bots").select("id", { count: "exact", head: true });
+    if ((count ?? 0) >= DEMO_MAX_BOTS) return { error: `En el demo puedes crear hasta ${DEMO_MAX_BOTS} bots.` };
+    fields.active = false;
+  }
 
   const { data, error } = await supabase.from("bots").insert({ user_id: user.id, ...fields }).select("id").single();
   if (error?.code === "23505") return { error: "Esa cuenta de Instagram ya tiene otro bot activo." };
@@ -104,6 +116,11 @@ export async function updateBot(botId: string, _prev: ActionState, formData: For
       .update({ api_key: api_key ? encrypt(api_key) : null })
       .eq("id", botId);
   }
+
+  const { data: target } = fields.ig_account_id
+    ? await supabase.from("ig_accounts").select("is_demo").eq("id", fields.ig_account_id).maybeSingle()
+    : { data: null };
+  if (target?.is_demo) fields.active = false;
 
   const { error } = await supabase.from("bots").update(fields).eq("id", botId);
   if (error?.code === "23505") return { error: "Esa cuenta de Instagram ya tiene otro bot activo." };
@@ -195,6 +212,8 @@ export async function deleteDocument(botId: string, documentId: string) {
 
 export async function disconnectInstagram(accountId: string) {
   const { supabase, user } = await requireUser();
+  const { data: account } = await supabase.from("ig_accounts").select("is_demo").eq("id", accountId).maybeSingle();
+  if (account?.is_demo) throw new Error(DEMO_BLOCKED);
   await supabase.from("bots").update({ active: false }).eq("ig_account_id", accountId);
   await supabase.from("ig_accounts").delete().eq("id", accountId).eq("user_id", user.id);
   revalidatePath("/dashboard", "layout");
@@ -210,6 +229,7 @@ const passwordSchema = z
 
 export async function setPassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
+  if (isDemoUser(user)) return { error: DEMO_BLOCKED };
   const parsed = passwordSchema.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
@@ -277,10 +297,11 @@ export async function activateBot(botId: string) {
   const { supabase } = await ownedBot(botId);
   const { data: bot } = await supabase
     .from("bots")
-    .select("ig_account_id, provider, has_api_key")
+    .select("ig_account_id, provider, has_api_key, ig_accounts(is_demo)")
     .eq("id", botId)
     .single();
   if (!bot?.ig_account_id) throw new Error("El bot no tiene cuenta de Instagram");
+  if ((bot.ig_accounts as unknown as { is_demo: boolean } | null)?.is_demo) throw new Error(DEMO_BLOCKED);
   if (isProvider(bot.provider) && PROVIDERS[bot.provider].requiresKey && !bot.has_api_key) {
     redirect(`/dashboard/bot/${botId}`);
   }

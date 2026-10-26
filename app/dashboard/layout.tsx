@@ -5,6 +5,7 @@ import { ContentShell } from "@/components/nav-pending";
 import { SubmitButton } from "@/components/submit-button";
 import { Logo } from "@/components/ui";
 import { TimeZoneCookie } from "@/components/timezone-cookie";
+import { isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 import { SidebarNav } from "./sidebar-nav";
@@ -48,6 +49,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             <NavWithCounts horizontal />
           </Suspense>
         </header>
+        <Suspense>
+          <DemoNotice />
+        </Suspense>
         <ContentShell>{children}</ContentShell>
       </div>
     </div>
@@ -101,16 +105,30 @@ async function BotStatus() {
   );
 }
 
+// Plain line, not a banner: the demo is the product, this only says what is different about it.
+async function DemoNotice() {
+  const { user } = await requireUser();
+  if (!isDemoUser(user)) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2.5 text-sm text-muted lg:px-8">
+      <span>Estás en el demo: pruebas tu bot sin conectar nada. Se borra en 24 horas.</span>
+      <Link href="/login?modo=registro" className="font-medium text-limetext hover:underline">
+        Crear mi cuenta
+      </Link>
+    </p>
+  );
+}
+
 async function UserCard() {
   const { user } = await requireUser();
-  const email = user.email ?? "";
+  const email = user.email ?? (isDemoUser(user) ? "Cuenta de demostración" : "");
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-raised p-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-panel font-display text-lg font-semibold uppercase text-limetext ring-1 ring-line">
-        {email.slice(0, 1)}
+        {(isDemoUser(user) ? "D" : email).slice(0, 1)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold">{email.split("@")[0]}</span>
+        <span className="truncate text-sm font-semibold">{isDemoUser(user) ? "Demo" : email.split("@")[0]}</span>
         <span className="truncate text-xs text-muted">{email}</span>
       </span>
       <form action={signOut}>

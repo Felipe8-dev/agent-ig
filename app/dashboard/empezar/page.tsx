@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { InstagramIcon, btnPrimary, btnSecondary, card } from "@/components/ui";
+import { redirect } from "next/navigation";
+import { isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
 import { activateBot } from "../actions";
 import { TestChat } from "../bot/[id]/test-chat";
@@ -11,7 +13,9 @@ const STEPS = ["Conecta Instagram", "Permite los mensajes", "Tu negocio", "Prueb
 
 export default async function OnboardingPage(props: PageProps<"/dashboard/empezar">) {
   const { paso } = await props.searchParams;
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  // The demo account is already connected and never goes live, so the guided activation does not apply.
+  if (isDemoUser(user)) redirect("/dashboard/bot/nuevo");
 
   const { data: accounts } = await supabase.from("ig_accounts").select("id, username").order("created_at");
   const account = accounts?.[0];

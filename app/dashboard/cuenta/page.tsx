@@ -3,6 +3,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { InstagramIcon, btnSecondary } from "@/components/ui";
 import { Widget } from "@/components/widget";
+import { isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
 import { loadTagLibrary } from "@/lib/tags";
 import { disconnectInstagram, signOut } from "../actions";
@@ -23,12 +24,13 @@ const igStatusMessages: Record<string, { text: string; ok: boolean }> = {
 export default async function AccountPage(props: PageProps<"/dashboard/cuenta">) {
   const { ig } = await props.searchParams;
   const { supabase, user } = await requireUser();
+  const demo = isDemoUser(user);
   const hasPassword = user.app_metadata?.has_password === true;
   const email = user.email ?? "";
   const status = typeof ig === "string" ? igStatusMessages[ig] : undefined;
 
   const [{ data: accounts }, { count: botCount }, library] = await Promise.all([
-    supabase.from("ig_accounts").select("id, username, created_at, needs_reconnect").order("created_at"),
+    supabase.from("ig_accounts").select("id, username, created_at, needs_reconnect, is_demo").order("created_at"),
     supabase.from("bots").select("id", { count: "exact", head: true }),
     loadTagLibrary(supabase),
   ]);
@@ -57,7 +59,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate text-3xl font-semibold">Configuración</h1>
           <p className="truncate text-sm text-muted">
-            {email} · desde {new Date(user.created_at).toLocaleDateString("es", { month: "long", year: "numeric" })} ·{" "}
+            {demo ? "Cuenta de demostración" : email} · desde {new Date(user.created_at).toLocaleDateString("es", { month: "long", year: "numeric" })} ·{" "}
             {botCount ?? 0} {botCount === 1 ? "bot" : "bots"}
           </p>
         </div>
@@ -126,11 +128,13 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
                       </span>
                     )}
                   </div>
-                  <form action={disconnectInstagram.bind(null, a.id)}>
-                    <SubmitButton className="rounded-lg px-2.5 py-1.5 text-xs text-muted transition hover:bg-panel hover:text-red-400">
-                      Desconectar
-                    </SubmitButton>
-                  </form>
+                  {!a.is_demo && (
+                    <form action={disconnectInstagram.bind(null, a.id)}>
+                      <SubmitButton className="rounded-lg px-2.5 py-1.5 text-xs text-muted transition hover:bg-panel hover:text-red-400">
+                        Desconectar
+                      </SubmitButton>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
@@ -141,12 +145,18 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
             </p>
           )}
 
-          <a
-            href="/api/instagram/connect"
-            className="ig-bg inline-flex w-fit items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#fff] shadow-lg shadow-black/20 transition hover:brightness-110"
-          >
-            <InstagramIcon className="size-4" /> {accounts?.length ? "Conectar otra cuenta" : "Conectar Instagram"}
-          </a>
+          {demo ? (
+            <p className="text-sm text-muted">
+              Esta es una cuenta de ejemplo, solo de lectura. Al crear tu cuenta conectas la tuya en un minuto.
+            </p>
+          ) : (
+            <a
+              href="/api/instagram/connect"
+              className="ig-bg inline-flex w-fit items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#fff] shadow-lg shadow-black/20 transition hover:brightness-110"
+            >
+              <InstagramIcon className="size-4" /> {accounts?.length ? "Conectar otra cuenta" : "Conectar Instagram"}
+            </a>
+          )}
         </Widget>
 
         <Widget
@@ -158,6 +168,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           <ThemeSwitch />
         </Widget>
 
+        {!demo && (
         <Widget
           icon={<WidgetIcon name="lock" />}
           title="Contraseña"
@@ -170,6 +181,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           </p>
           <PasswordForm />
         </Widget>
+        )}
 
         <Widget
           icon={<WidgetIcon name="tag" />}
