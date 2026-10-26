@@ -54,9 +54,14 @@ export function Avatar({ src, name, size = "size-10" }: { src?: string | null; n
   );
 }
 
+// A visible state tag: the theme's lime when the bot answers, a quiet neutral when it does not.
 export function StatusPill({ active, on = "Activo", off = "Pausado" }: { active: boolean; on?: string; off?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${active ? "text-limetext" : "text-muted"}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${
+        active ? "bg-lime/20 text-limetext ring-lime/50" : "bg-raised text-muted ring-line"
+      }`}
+    >
       <span className={`size-1.5 rounded-full ${active ? "bg-lime" : "bg-zinc-600"}`} />
       {active ? on : off}
     </span>
