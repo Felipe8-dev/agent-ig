@@ -27,7 +27,16 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
-      {sp.creado === "1" && <FlashToast message="Bot creado. Ya puedes subir documentos y probarlo." />}
+      {sp.creado === "1" && (
+        <FlashToast
+          message={
+            Number(sp.docfail) > 0
+              ? `Bot creado, pero ${sp.docfail} ${Number(sp.docfail) === 1 ? "documento no se pudo subir" : "documentos no se pudieron subir"}. Súbelos de nuevo en Entrenamiento.`
+              : "Bot creado y listo para probar."
+          }
+          durationMs={Number(sp.docfail) > 0 ? 6000 : 3500}
+        />
+      )}
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <Link

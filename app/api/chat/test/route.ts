@@ -22,6 +22,8 @@ const bodySchema = z.object({
       provider: z.string().optional(),
       model: z.string().max(100).optional(),
       apiKey: z.string().max(500).optional(),
+      // Documents chosen while the bot is still being made; they are not saved yet.
+      documents: z.array(z.object({ filename: z.string().max(200), text: z.string().max(40_000) })).max(10).optional(),
     })
     .optional(),
   messages: z
@@ -69,7 +71,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: documents } = botId ? await supabase.from("documents").select("filename, extracted_text").eq("bot_id", botId) : { data: [] };
+  const { data: savedDocs } = botId
+    ? await supabase.from("documents").select("filename, extracted_text").eq("bot_id", botId)
+    : { data: [] };
+  const documents = draft?.documents?.length
+    ? draft.documents.map((d) => ({ filename: d.filename, extracted_text: d.text }))
+    : (savedDocs ?? []);
 
   try {
     const reply = await generateReply(
@@ -82,7 +89,7 @@ export async function POST(request: Request) {
         provider,
         model,
         apiKey,
-        documents: documents ?? [],
+        documents,
       },
       messages,
     );

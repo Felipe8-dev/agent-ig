@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Dropdown } from "@/components/dropdown";
 import { Icon, type IconName } from "@/components/icons";
@@ -12,8 +13,9 @@ import { collectMissing, type BotField, type BotStep } from "@/lib/bot-validatio
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { EXAMPLES, Example, fill } from "@/components/examples";
 import { REPLY_LENGTHS } from "@/lib/reply-length";
-import { type ActionState, type ImportedFields, createBotFull, importBotDocument, updateBot } from "../../actions";
+import { type ActionState, createBotFull, updateBot, uploadDocument } from "../../actions";
 import { DocumentsPanel } from "./documents-panel";
+import { PendingDocuments, type PendingDoc } from "./pending-documents";
 
 type Bot = {
   id: string;
@@ -37,14 +39,8 @@ const STEPS: { id: BotStep; label: string; hint: string; icon: IconName }[] = [
 
 const invalidField = "border-red-500/70 hover:border-red-500 focus:border-red-500 focus:ring-red-500/15";
 
-// Writes into an uncontrolled field the way typing would, so counters and the form's own listeners notice.
-function setFieldValue(id: string, value: string) {
-  const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
-  if (!el) return;
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-}
+// The document guide people can hand to an assistant (or read) to prepare a catalog or business document.
+const GUIDE_URL = "/guia-documento-bot.pdf";
 
 export function BotForm({
   mode,
@@ -54,6 +50,9 @@ export function BotForm({
   avatars = {},
   formRef,
   onNameChange,
+  onSnapshot,
+  pendingDocs = [],
+  onPendingChange,
 }: {
   mode: "create" | "edit";
   bot: Bot;
@@ -63,16 +62,20 @@ export function BotForm({
   avatars?: Record<string, React.ReactNode>;
   formRef?: React.RefObject<HTMLFormElement | null>;
   onNameChange?: (name: string) => void;
+  /** Called with the fields as they are typed, so the phone knows what is still missing. */
+  onSnapshot?: (values: Record<string, string>) => void;
+  /** Documents chosen before the bot exists (create mode); they are saved with it. */
+  pendingDocs?: PendingDoc[];
+  onPendingChange?: (docs: PendingDoc[]) => void;
 }) {
+  const router = useRouter();
   const creating = mode === "create";
   const [state, setState] = useState<ActionState>(undefined);
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<BotStep>("training");
   const [reached, setReached] = useState(0);
   const [provider, setProvider] = useState<Provider>(bot.provider as Provider);
-  const [method, setMethod] = useState<"manual" | "document">("manual");
-  const [importing, startImport] = useTransition();
-  const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [finishing, setFinishing] = useState<string | null>(null);
   const [snap, setSnap] = useState<Record<string, string>>({
     name: bot.name,
     tone: bot.tone,
@@ -89,6 +92,13 @@ export function BotForm({
   const contextRef = useRef<HTMLTextAreaElement>(null);
   const toneRef = useRef<HTMLInputElement>(null);
   const rulesRef = useRef<HTMLTextAreaElement>(null);
+
+  // Keeps the typed values (for the step checks) and tells the phone about them.
+  function update(patch: Record<string, string>) {
+    const next = { ...snap, ...patch };
+    setSnap(next);
+    onSnapshot?.(next);
+  }
 
   const stepIndex = STEPS.findIndex((s) => s.id === tab);
   const lastStep = stepIndex === STEPS.length - 1;
@@ -137,31 +147,19 @@ export function BotForm({
       const result = creating ? await createBotFull(undefined, data) : await updateBot(bot.id, undefined, data);
       setState(result);
       if (result?.missing?.length) goTo(result.missing[0].tab, result.missing[0].field);
-    });
-  }
-
-  function applyFields(f: ImportedFields) {
-    if (f.name) setFieldValue("name", f.name);
-    if (f.context) setFieldValue("context", f.context);
-    if (f.tone) setFieldValue("tone", f.tone);
-    if (f.rules) setFieldValue("rules", f.rules);
-    if (f.replyLength) (document.querySelector(`input[name=reply_length][value=${f.replyLength}]`) as HTMLInputElement | null)?.click();
-  }
-
-  function importFile(file: File | undefined) {
-    if (!file || importing) return;
-    const data = new FormData();
-    data.set("file", file);
-    setImportMsg(null);
-    startImport(async () => {
-      const res = await importBotDocument(data);
-      if (res.error || !res.fields) return setImportMsg({ ok: false, text: res.error ?? "No se pudo leer el documento." });
-      applyFields(res.fields);
-      setMethod("manual");
-      setImportMsg({
-        ok: true,
-        text: `Llené los campos con “${file.name}”. Revísalos y corrige lo que haga falta antes de seguir.`,
-      });
+      const botId = creating ? (result as { botId?: string } | undefined)?.botId : undefined;
+      if (botId) {
+        // The bot exists now: save the documents picked on the way, then open it.
+        let failed = 0;
+        for (let i = 0; i < pendingDocs.length; i++) {
+          setFinishing(`Subiendo documentos ${i + 1} de ${pendingDocs.length}…`);
+          const fd = new FormData();
+          fd.set("file", pendingDocs[i].file);
+          const up = await uploadDocument(botId, undefined, fd).catch(() => ({ error: "x" }));
+          if (up?.error) failed++;
+        }
+        router.push(`/dashboard/bot/${botId}?creado=1${failed ? `&docfail=${failed}` : ""}`);
+      }
     });
   }
 
@@ -239,106 +237,18 @@ export function BotForm({
         </div>
       )}
 
-      <form ref={form} onSubmit={submit} noValidate className="flex flex-col gap-10" onInput={(e) => {
-        const t = e.target as HTMLInputElement;
-        if (t.name) setSnap((s) => ({ ...s, [t.name]: t.value }));
-        if (t.name === "name") onNameChange?.(t.value);
-      }}>
+      <form
+        ref={form}
+        onSubmit={submit}
+        noValidate
+        className="flex flex-col gap-10"
+        onInput={(e) => {
+          const t = e.target as HTMLInputElement;
+          if (t.name) update({ [t.name]: t.value });
+          if (t.name === "name") onNameChange?.(t.value);
+        }}
+      >
         <div {...panel("training")} className="flex flex-col gap-12">
-          {creating && (
-            <section className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <h2 className="text-xl font-semibold">¿Cómo quieres crear tu bot?</h2>
-                <p className="text-sm text-muted">Rellena cada campo a mano, o sube un documento y AgentIG ordena la información por ti.</p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(
-                  [
-                    { id: "manual", icon: "edit", title: "Rellenar a mano", text: "Escribes cada dato en su campo, paso a paso." },
-                    { id: "document", icon: "file", title: "Cargar un documento", text: "Subes un archivo con los datos y el sistema los clasifica." },
-                  ] as const
-                ).map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => setMethod(o.id)}
-                    aria-pressed={method === o.id}
-                    className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
-                      method === o.id ? "border-limetext bg-raised ring-4 ring-limetext/10" : "border-line bg-panel hover:border-zinc-600"
-                    }`}
-                  >
-                    <span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-raised ${method === o.id ? "text-limetext" : "text-muted"}`}>
-                      <Icon name={o.icon} className="size-5" />
-                    </span>
-                    <span className="flex flex-col gap-0.5">
-                      <span className="font-medium">{o.title}</span>
-                      <span className="text-sm text-muted">{o.text}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {method === "document" && (
-                <div className="flex flex-col gap-4 rounded-2xl bg-panel p-5 ring-1 ring-line">
-                  <div className="flex flex-col gap-1.5 text-sm">
-                    <p className="font-medium">Cómo preparar el documento</p>
-                    <ol className="ml-4 list-decimal text-muted marker:text-limetext">
-                      <li>Descarga la plantilla y ábrela con cualquier editor de texto.</li>
-                      <li>
-                        Escribe tu información debajo de cada título (<span className="text-zinc-200">Nombre, Sobre el negocio, Tono, Reglas, Largo</span>).
-                        No cambies los títulos.
-                      </li>
-                      <li>Guárdala y súbela aquí (.md, .txt, .pdf o .csv, hasta 4 MB).</li>
-                    </ol>
-                    <p className="text-muted">También sirve un documento propio sin plantilla: la IA ordena lo que diga.</p>
-                  </div>
-                  <a href="/api/plantilla-bot" download className={`${btnSecondary} w-fit`}>
-                    <Icon name="file" className="size-4" /> Descargar plantilla
-                  </a>
-                  <label
-                    className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${
-                      importing ? "border-limetext" : "border-zinc-700 hover:border-limetext/70 hover:bg-raised/60"
-                    }`}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      importFile(e.dataTransfer.files[0]);
-                    }}
-                  >
-                    <input
-                      type="file"
-                      accept=".pdf,.txt,.md,.csv"
-                      aria-label="Subir el documento del bot"
-                      disabled={importing}
-                      onChange={(e) => {
-                        importFile(e.target.files?.[0]);
-                        e.target.value = "";
-                      }}
-                      className="sr-only"
-                    />
-                    {importing ? <Spinner className="size-6 text-limetext" /> : <Icon name="upload" className="size-6 text-limetext" />}
-                    <span className="text-[15px]">
-                      {importing ? (
-                        "Leyendo y ordenando tu documento…"
-                      ) : (
-                        <>
-                          <span className="font-semibold text-limetext">Elige el documento</span> o arrástralo aquí
-                        </>
-                      )}
-                    </span>
-                  </label>
-                </div>
-              )}
-
-              {importMsg && (
-                <p role={importMsg.ok ? "status" : "alert"} className={`flex items-start gap-2 text-sm ${importMsg.ok ? "text-limetext" : "text-red-400"}`}>
-                  <Icon name={importMsg.ok ? "check" : "alert"} className="mt-0.5 size-4 shrink-0" />
-                  {importMsg.text}
-                </p>
-              )}
-            </section>
-          )}
-
           <Group title="Identidad" description="Cómo se llama el bot y cómo habla con tus clientes.">
             <Field label="Nombre del bot" htmlFor="name" error={problem("name")}>
               <input
@@ -410,13 +320,17 @@ export function BotForm({
 
             <Field label="Documentos" hint="Catálogos, listas de precios o políticas. El bot los lee y los usa como fuente al responder.">
               {creating ? (
-                <p className="flex items-start gap-3 rounded-xl bg-panel p-4 text-sm text-muted ring-1 ring-line">
-                  <Icon name="upload" className="mt-0.5 size-4 shrink-0" />
-                  Podrás subir documentos en cuanto crees el bot.
-                </p>
+                <PendingDocuments docs={pendingDocs} onChange={(d) => onPendingChange?.(d)} />
               ) : (
                 <DocumentsPanel botId={bot.id} documents={documents} />
               )}
+              <a
+                href={GUIDE_URL}
+                download
+                className="inline-flex w-fit items-center gap-1.5 text-sm text-muted transition hover:text-limetext"
+              >
+                <Icon name="file" className="size-4" /> ¿Cómo debe ser el documento? Descarga la guía (PDF)
+              </a>
             </Field>
           </Group>
 
@@ -453,7 +367,7 @@ export function BotForm({
                   value={provider}
                   onChange={(v) => {
                     setProvider(v as Provider);
-                    setSnap((s) => ({ ...s, provider: v, model: v === bot.provider ? bot.model : PROVIDERS[v as Provider].models[0] }));
+                    update({ provider: v, model: v === bot.provider ? bot.model : PROVIDERS[v as Provider].models[0] });
                   }}
                   options={Object.entries(PROVIDERS).map(([id, p]) => ({
                     value: id,
@@ -515,7 +429,7 @@ export function BotForm({
                 label="Cuenta de Instagram"
                 defaultValue={bot.ig_account_id ?? ""}
                 invalid={Boolean(problem("ig_account_id"))}
-                onChange={(v) => setSnap((s) => ({ ...s, ig_account_id: v }))}
+                onChange={(v) => update({ ig_account_id: v })}
                 options={[
                   { value: "", label: "Sin cuenta", hint: "El bot no responderá hasta que elijas una" },
                   ...accounts.map((a) => ({
@@ -624,7 +538,7 @@ export function BotForm({
             <button disabled={pending} className={`${btnPrimary} min-w-40`}>
               {pending ? (
                 <>
-                  <Spinner /> {creating ? "Creando…" : "Guardando…"}
+                  <Spinner /> {finishing ?? (creating ? "Creando…" : "Guardando…")}
                 </>
               ) : creating ? (
                 "Crear bot"

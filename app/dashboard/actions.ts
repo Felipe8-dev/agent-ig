@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { extractText, getDocumentProxy } from "unpdf";
 import { z } from "zod";
-import { classifyDocument, isUsable, parseTemplate } from "@/lib/bot-import";
 import { collectMissing, type MissingField } from "@/lib/bot-validation";
 import { encrypt } from "@/lib/crypto";
 import { PROVIDERS, isProvider } from "@/lib/providers";
@@ -60,8 +59,8 @@ function parseBot(formData: FormData) {
   });
 }
 
-// Creates a bot only when its configuration is complete; documents and the test chat come once it exists.
-export async function createBotFull(_prev: ActionState, formData: FormData): Promise<ActionState> {
+// Creates a bot only when its configuration is complete. Documents picked beforehand are attached by the page right after.
+export async function createBotFull(_prev: ActionState, formData: FormData): Promise<ActionState & { botId?: string }> {
   const { supabase, user } = await requireUser();
   const missing = collectMissing((k) => String(formData.get(k) ?? ""), { storedHasKey: false, clearKey: false });
   if (missing.length) return { error: INCOMPLETE, missing };
@@ -80,7 +79,8 @@ export async function createBotFull(_prev: ActionState, formData: FormData): Pro
   if (api_key) await createAdminClient().from("bots").update({ api_key: encrypt(api_key) }).eq("id", data.id);
 
   revalidatePath("/dashboard", "layout");
-  redirect(`/dashboard/bot/${data.id}?creado=1`);
+  // The page opens the new bot itself, after attaching the documents chosen while it was being made.
+  return { ok: true, botId: data.id };
 }
 
 export async function updateBot(botId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -160,6 +160,23 @@ export async function uploadDocument(botId: string, _prev: ActionState, formData
 
   revalidatePath(`/dashboard/bot/${botId}`);
   return { ok: true };
+}
+
+// Reads a document without saving it: used for files chosen while the bot is still being made, so a bad file is caught
+// at once and the phone can already answer from it. They are saved with the bot once it is created.
+export async function readDocumentText(formData: FormData): Promise<{ error?: string; text?: string }> {
+  await requireUser();
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Selecciona un archivo." };
+  if (file.size > MAX_UPLOAD_BYTES) return { error: "El archivo supera 4 MB." };
+  if (!/\.(pdf|txt|md|csv)$/i.test(file.name)) return { error: "Formatos soportados: PDF, TXT, MD, CSV." };
+  try {
+    const text = (await extract(file)).trim();
+    if (!text) return { error: "El archivo no tiene texto legible (¿es un PDF escaneado?)." };
+    return { text };
+  } catch {
+    return { error: "No se pudo leer el archivo." };
+  }
 }
 
 export async function deleteDocument(botId: string, documentId: string) {
@@ -485,45 +502,4 @@ export async function deleteFolder(folderId: string) {
   const { supabase } = await requireUser();
   await supabase.from("tag_folders").delete().eq("id", folderId);
   revalidatePath("/dashboard", "layout");
-}
-
-export type ImportedFields = {
-  name: string;
-  context: string;
-  tone: string;
-  rules: string;
-  replyLength: "short" | "medium" | "long" | null;
-};
-
-// Create-by-document: reads the file and sorts what it says into the bot's fields. A file that follows the template
-// is read directly; any other document goes to the model. Nothing is saved here: the person reviews the fields first.
-export async function importBotDocument(formData: FormData): Promise<{ error?: string; fields?: ImportedFields }> {
-  await requireUser();
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Selecciona un archivo." };
-  if (file.size > MAX_UPLOAD_BYTES) return { error: "El archivo supera 4 MB." };
-  if (!/\.(pdf|txt|md|csv)$/i.test(file.name)) return { error: "Formatos soportados: PDF, TXT, MD y CSV." };
-
-  let text: string;
-  try {
-    text = (await extract(file)).trim();
-  } catch {
-    return { error: "No se pudo leer el archivo." };
-  }
-  if (!text) return { error: "El archivo no tiene texto legible (¿es un PDF escaneado?)." };
-
-  const fromTemplate = parseTemplate(text);
-  if (fromTemplate) return { fields: fromTemplate };
-  if (/\(escribe aqu/i.test(text)) {
-    return { error: "La plantilla está sin rellenar. Escribe tu información debajo de cada título y vuelve a subirla." };
-  }
-
-  try {
-    const sorted = await classifyDocument(text, null);
-    if (!isUsable(sorted)) return { error: "No encontré información del negocio en el documento." };
-    return { fields: sorted };
-  } catch (err) {
-    console.error("[importBotDocument]", err);
-    return { error: "No se pudo clasificar el documento. Prueba con la plantilla descargable." };
-  }
 }

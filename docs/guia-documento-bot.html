@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía para preparar el documento de tu bot</title>
+<style>
+  @page { margin: 2cm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.45; color: #000; }
+  h1 { font-size: 18pt; }
+  h2 { font-size: 14pt; margin-top: 1.4em; }
+  h3 { font-size: 12pt; margin-top: 1.1em; }
+  pre { font-family: "Courier New", monospace; font-size: 10pt; white-space: pre-wrap; border: 1px solid #000; padding: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Guía para preparar el documento de tu bot</h1>
+
+<p>Esta guía explica cómo debe ser el documento (catálogo, lista de precios, políticas, preguntas frecuentes) que subes a AgentIG para que tu bot responda a tus clientes por Instagram. Está escrita para que la puedas leer tú o entregársela a un asistente de IA (Claude, ChatGPT u otro) para que te ayude a redactar el documento.</p>
+
+<h2>1. Para qué sirve el documento</h2>
+<ul>
+  <li>El bot lee el documento y responde SOLO con lo que está escrito en él y en el campo «Sobre tu negocio».</li>
+  <li>Si un dato no está en el documento, el bot dice que no lo sabe y ofrece que una persona del equipo responderá. No inventa precios, horarios ni políticas.</li>
+  <li>Por eso: mientras más claro y completo sea el documento, mejores respuestas dará el bot.</li>
+</ul>
+
+<h2>2. Formato del archivo</h2>
+<ul>
+  <li>Formatos aceptados: PDF, TXT, MD (Markdown) y CSV.</li>
+  <li>Tamaño máximo: 4 MB por archivo. Puedes subir varios archivos (por ejemplo, uno de catálogo y otro de políticas).</li>
+  <li>El PDF debe tener texto que se pueda seleccionar y copiar. Un PDF escaneado o hecho con fotos no se puede leer.</li>
+  <li>Un tema por archivo cuando sea posible: catálogo, políticas, preguntas frecuentes.</li>
+  <li>El documento debe estar en el idioma en que atiendes a tus clientes.</li>
+</ul>
+
+<h2>3. Reglas de escritura</h2>
+<ol>
+  <li>Usa títulos claros para cada sección (por ejemplo: «Horarios», «Envíos», «Formas de pago»).</li>
+  <li>Escribe frases cortas y concretas. Un dato por línea.</li>
+  <li>Los precios siempre con la moneda y el formato completo. Ejemplo: «$65.000 COP», no «65».</li>
+  <li>Los horarios con los días y las horas. Ejemplo: «Lunes a sábado, 9:00 a 19:00».</li>
+  <li>Para cada producto o servicio, escribe el nombre exacto con el que lo piden tus clientes.</li>
+  <li>Escribe solo información vigente. Borra promociones y precios que ya no apliquen.</li>
+  <li>No dejes datos a medias. Si algo no aplica, escribe «No aplica» o «No ofrecemos esto».</li>
+  <li>No inventes información. Si no estás seguro de un dato, no lo pongas.</li>
+</ol>
+
+<h2>4. Estructura recomendada</h2>
+<p>Incluye las secciones que apliquen a tu negocio, en este orden.</p>
+
+<h3>4.1 Datos del negocio</h3>
+<ul>
+  <li>Nombre del negocio y a qué se dedica (una o dos frases).</li>
+  <li>Ciudad y dirección (si atiendes en un local). Si es solo en línea, escríbelo.</li>
+  <li>Horario de atención, con días y horas.</li>
+  <li>Medios de contacto para hablar con una persona (teléfono, correo, WhatsApp).</li>
+</ul>
+
+<h3>4.2 Catálogo de productos o servicios</h3>
+<p>Una entrada por producto o servicio, siempre con los mismos datos:</p>
+<ul>
+  <li>Nombre.</li>
+  <li>Descripción breve (de qué es, para qué sirve).</li>
+  <li>Precio.</li>
+  <li>Variantes (tamaños, colores, sabores, modelos) y su precio si cambia.</li>
+  <li>Disponibilidad (en stock, bajo pedido, solo por temporada).</li>
+  <li>Tiempo de entrega o de preparación.</li>
+</ul>
+
+<h3>4.3 Precios y promociones</h3>
+<ul>
+  <li>Solo las promociones vigentes, con fecha de inicio y de fin.</li>
+  <li>Condiciones (por ejemplo: «válido en compras desde $100.000»).</li>
+  <li>Si no hay descuentos, escribe: «No manejamos descuentos».</li>
+</ul>
+
+<h3>4.4 Envíos y entregas</h3>
+<ul>
+  <li>Zonas donde entregas y zonas donde no.</li>
+  <li>Costo del envío y desde qué valor es gratis.</li>
+  <li>Tiempo de entrega.</li>
+  <li>Si hay recogida en tienda y en qué horario.</li>
+</ul>
+
+<h3>4.5 Formas de pago</h3>
+<ul>
+  <li>Medios aceptados (efectivo, transferencia, tarjeta, billeteras digitales).</li>
+  <li>Si pides anticipo y de cuánto.</li>
+  <li>Por seguridad, no escribas números completos de cuenta ni contraseñas. Escribe «una persona del equipo enviará los datos de pago».</li>
+</ul>
+
+<h3>4.6 Políticas</h3>
+<ul>
+  <li>Cambios y devoluciones: plazo y condiciones.</li>
+  <li>Garantía.</li>
+  <li>Cancelaciones y reembolsos.</li>
+</ul>
+
+<h3>4.7 Preguntas frecuentes</h3>
+<p>Escribe cada una con el formato:</p>
+<pre>Pregunta: ¿Tienen opciones sin azúcar?
+Respuesta: Sí, la torta de zanahoria sin azúcar cuesta $70.000.</pre>
+
+<h3>4.8 Cómo hacer un pedido o una reserva</h3>
+<ul>
+  <li>Los pasos, en orden.</li>
+  <li>Los datos que debe dar el cliente (producto, cantidad, fecha, dirección, nombre).</li>
+  <li>Qué pasa después (por ejemplo: «una persona confirma el pago»).</li>
+</ul>
+
+<h3>4.9 Cuándo pasar a una persona</h3>
+<ul>
+  <li>Los casos en que el bot NO debe resolver y debe avisar que una persona responderá (quejas, reclamos, pedidos especiales, descuentos).</li>
+</ul>
+
+<h2>5. Ejemplo corto</h2>
+<pre>DATOS DEL NEGOCIO
+Dulce Hogar es una pastelería artesanal en Medellín.
+Dirección: Cra 76 #33-10, barrio Laureles.
+Horario: lunes a sábado, 9:00 a 19:00. Domingos, 10:00 a 14:00.
+
+CATÁLOGO
+Torta de chocolate
+- Descripción: bizcocho de chocolate con crema de cacao.
+- Tamaño: 8 porciones.
+- Precio: $65.000 COP.
+- Disponibilidad: todos los días.
+- Entrega: el mismo día si se pide antes de las 12:00.
+
+Caja de 6 cupcakes
+- Precio: $38.000 COP.
+- Disponibilidad: bajo pedido, con 1 día de anticipación.
+
+ENVÍOS
+Domicilio en Medellín: $8.000 COP. Gratis desde $120.000 COP.
+No enviamos fuera del área metropolitana.
+
+FORMAS DE PAGO
+Transferencia, Nequi o efectivo contra entrega.
+
+PREGUNTAS FRECUENTES
+Pregunta: ¿Puedo recoger en la tienda?
+Respuesta: Sí, en el horario de atención.
+
+CUÁNDO PASAR A UNA PERSONA
+Quejas, reclamos y tortas personalizadas.</pre>
+
+<h2>6. Qué no incluir</h2>
+<ul>
+  <li>Contraseñas, claves, números completos de tarjetas o de cuentas bancarias.</li>
+  <li>Datos personales de clientes (nombres, teléfonos, direcciones de pedidos anteriores).</li>
+  <li>Información que ya no sea cierta.</li>
+  <li>Texto copiado de otras páginas que no corresponda a tu negocio.</li>
+</ul>
+
+<h2>7. Lista de verificación antes de subirlo</h2>
+<ul>
+  <li>[ ] El PDF permite seleccionar y copiar el texto (no es una foto).</li>
+  <li>[ ] Pesa menos de 4 MB.</li>
+  <li>[ ] Cada sección tiene un título claro.</li>
+  <li>[ ] Todos los precios llevan moneda.</li>
+  <li>[ ] Los horarios llevan días y horas.</li>
+  <li>[ ] No hay promociones vencidas.</li>
+  <li>[ ] Están el costo y el tiempo de envío.</li>
+  <li>[ ] Están las formas de pago.</li>
+  <li>[ ] Hay al menos cinco preguntas frecuentes.</li>
+  <li>[ ] No hay contraseñas ni datos privados.</li>
+</ul>
+
+<h2>8. Si usas una IA (Claude, ChatGPT u otra) para escribirlo</h2>
+<p>Pasos:</p>
+<ol>
+  <li>Abre la IA y pega el texto de la sección «Instrucción para la IA» que está más abajo.</li>
+  <li>Pega después toda la información de tu negocio como la tengas (notas, mensajes, listas de precios). No importa el orden.</li>
+  <li>La IA te devolverá el documento ordenado. Revísalo y corrige cualquier dato incorrecto.</li>
+  <li>Guárdalo como PDF con texto, o como archivo de texto (.txt o .md), y súbelo a tu bot.</li>
+</ol>
+
+<h3>Instrucción para la IA (copia y pega)</h3>
+<pre>Voy a darte información de mi negocio. Necesito que la ordenes en un documento
+que un bot de atención al cliente de Instagram usará como única fuente para
+responder. Sigue estas reglas:
+
+1. Escribe en español, con frases cortas y un dato por línea.
+2. Usa estas secciones, en este orden, solo si tengo información para ellas:
+   Datos del negocio; Catálogo de productos o servicios; Precios y promociones;
+   Envíos y entregas; Formas de pago; Políticas (cambios, devoluciones, garantía);
+   Preguntas frecuentes; Cómo hacer un pedido o una reserva; Cuándo pasar a una persona.
+3. En el catálogo, una entrada por producto con: nombre, descripción breve, precio
+   con moneda, variantes, disponibilidad y tiempo de entrega.
+4. Escribe los horarios con días y horas, y los precios con moneda completa.
+5. No inventes nada. Si falta un dato importante, escríbelo al final en una lista
+   llamada «Datos que faltan» para que yo los complete.
+6. No incluyas contraseñas, números de cuenta completos ni datos personales de clientes.
+7. Las preguntas frecuentes van con el formato «Pregunta: ... / Respuesta: ...».
+8. Entrega solo el documento final, sin comentarios.
+
+Esta es la información de mi negocio:
+(pega aquí todo lo que tengas)</pre>
+
+<h2>9. Cómo subirlo a AgentIG</h2>
+<ol>
+  <li>Al crear un bot, en el paso «Entrenamiento», sección «Conocimiento», sube el archivo en «Documentos». Puedes hacerlo desde el primer paso, antes de terminar de crear el bot: se guarda cuando el bot se crea.</li>
+  <li>También puedes subir o quitar documentos después, editando el bot.</li>
+  <li>Prueba el bot en el celular de la derecha, haciéndole preguntas que dependan del documento. Si responde mal o dice que no sabe algo que sí está escrito, corrige el documento y vuelve a subirlo.</li>
+</ol>
+
+</body>
+</html>

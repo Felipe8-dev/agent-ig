@@ -18,6 +18,7 @@ export type Draft = {
   provider?: string;
   model?: string;
   apiKey?: string;
+  documents?: { filename: string; text: string }[];
 };
 
 // `getDraft` reads what is on the form right now, so the phone tests the bot as it is being written, saved or not.
@@ -26,10 +27,13 @@ export function TestChat({
   botId,
   botName = "Tu bot",
   getDraft,
+  blocked,
 }: {
   botId?: string;
   botName?: string;
   getDraft?: () => Draft | null;
+  /** What is still missing before the bot can be tried. While there is something, the phone explains it instead. */
+  blocked?: string[];
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -43,7 +47,7 @@ export function TestChat({
 
   async function send(text: string) {
     text = text.trim();
-    if (!text || pending) return;
+    if (!text || pending || locked) return;
     const next = [...messages, { role: "user" as const, content: text }];
     setMessages(next);
     setInput("");
@@ -67,6 +71,7 @@ export function TestChat({
   }
 
   const started = messages.length > 0;
+  const locked = (blocked?.length ?? 0) > 0;
   const initial = botName.replace(/^@/, "").slice(0, 1).toUpperCase();
 
   return (
@@ -144,7 +149,29 @@ export function TestChat({
               )}
 
             <div className="flex flex-1 flex-col gap-1 overflow-y-auto px-4 py-3" aria-live="polite">
-              {!started && !pending && (
+              {!started && !pending && locked && (
+                <div className="m-auto flex flex-col items-center gap-4 px-2 text-center">
+                  <span className="grid size-12 place-items-center rounded-2xl bg-raised text-muted">
+                    <Icon name="settings" className="size-6" />
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    <p className="text-sm font-medium">Aún no hay nada que probar</p>
+                    <p className="text-xs leading-relaxed text-muted">
+                      El bot responde con lo que configures. Completa esto y podrás hablar con él aquí:
+                    </p>
+                  </div>
+                  <ul className="flex w-full flex-col gap-1.5 text-left">
+                    {blocked?.map((b) => (
+                      <li key={b} className="flex items-start gap-2 rounded-xl bg-raised px-3 py-2 text-xs text-zinc-200">
+                        <span className="mt-1 size-1.5 shrink-0 rounded-full bg-lime" />
+                        {b}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {!started && !pending && !locked && (
                 <div className="m-auto flex flex-col items-center gap-4 px-2 text-center">
                   <div className="flex flex-col gap-1">
                     <p className="text-sm font-medium">Escribe como si fueras un cliente</p>
@@ -224,12 +251,13 @@ export function TestChat({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={2000}
+                disabled={locked}
                 aria-label="Mensaje del cliente de prueba"
-                placeholder="Escribe como cliente…"
+                placeholder={locked ? "Configura el bot para probarlo" : "Escribe como cliente…"}
                 className="h-10 min-w-0 flex-1 rounded-full border border-line bg-panel px-4 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-limetext/70"
               />
               <button
-                disabled={pending || !input.trim()}
+                disabled={pending || locked || !input.trim()}
                 aria-label="Enviar"
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-lime text-onlime transition hover:bg-lime-dim disabled:cursor-not-allowed disabled:bg-raised disabled:text-zinc-500"
               >
