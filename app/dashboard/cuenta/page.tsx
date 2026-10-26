@@ -3,7 +3,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { InstagramIcon, btnSecondary } from "@/components/ui";
 import { Widget } from "@/components/widget";
-import { isDemoUser } from "@/lib/demo";
+import { ensureDemoAccount, isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
 import { loadTagLibrary } from "@/lib/tags";
 import { disconnectInstagram, signOut } from "../actions";
@@ -25,6 +25,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
   const { ig } = await props.searchParams;
   const { supabase, user } = await requireUser();
   const demo = isDemoUser(user);
+  if (demo) await ensureDemoAccount(user.id);
   const hasPassword = user.app_metadata?.has_password === true;
   const email = user.email ?? "";
   const status = typeof ig === "string" ? igStatusMessages[ig] : undefined;
@@ -116,6 +117,11 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
                       className="flex items-center gap-1.5 truncate font-semibold hover:underline"
                     >
                       @{a.username} <Icon name="external" className="size-3.5 text-muted" />
+                      {a.is_demo && (
+                        <span className="rounded-md bg-panel px-2 py-0.5 text-xs font-medium text-muted ring-1 ring-line">
+                          Cuenta de prueba
+                        </span>
+                      )}
                     </a>
                     {a.needs_reconnect ? (
                       <a href="/api/instagram/connect" className="flex items-center gap-1.5 text-xs text-red-400 hover:underline">
@@ -123,8 +129,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
                       </a>
                     ) : (
                       <span className="flex items-center gap-1.5 text-xs text-muted">
-                        <span className="size-1.5 rounded-full bg-lime" /> Conectada el{" "}
-                        {new Date(a.created_at).toLocaleDateString("es")}
+                        <span className="size-1.5 rounded-full bg-lime" /> {a.is_demo ? "Conectada y funcionando" : `Conectada el ${new Date(a.created_at).toLocaleDateString("es")}`}
                       </span>
                     )}
                   </div>
@@ -147,7 +152,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
 
           {demo ? (
             <p className="text-sm text-muted">
-              Esta es una cuenta de ejemplo, solo de lectura. Al crear tu cuenta conectas la tuya en un minuto.
+              Es una cuenta de prueba: solo puedes verla, no editarla ni desconectarla. Al crear tu cuenta conectas la tuya en un minuto.
             </p>
           ) : (
             <a

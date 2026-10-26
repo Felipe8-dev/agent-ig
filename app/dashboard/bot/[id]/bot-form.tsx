@@ -427,12 +427,15 @@ export function BotForm({
                   </span>
                 )}
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">@{demoAccount.username}</span>
+                  <span className="flex items-center gap-2 font-semibold">
+                    <span className="truncate">@{demoAccount.username}</span>
+                    <span className="shrink-0 rounded-md bg-raised px-2 py-0.5 text-xs font-medium text-muted">Cuenta de prueba</span>
+                  </span>
                   <span className="flex items-center gap-1.5 text-xs text-muted">
                     <span className="size-1.5 rounded-full bg-lime" /> Conectada y funcionando
                   </span>
                 </span>
-                <span className="text-xs text-muted">Cuenta de ejemplo, no se puede cambiar</span>
+                <span className="hidden text-xs text-muted sm:block">Solo lectura</span>
               </div>
             ) : (
             <Field label="Cuenta" htmlFor="ig_account_id" error={problem("ig_account_id")}>
