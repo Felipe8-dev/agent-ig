@@ -17,6 +17,7 @@ export function Dropdown({
   onChange,
   placeholder = "Elegir",
   label,
+  invalid = false,
 }: {
   id?: string;
   name: string;
@@ -26,6 +27,7 @@ export function Dropdown({
   onChange?: (value: string) => void;
   placeholder?: string;
   label?: string;
+  invalid?: boolean;
 }) {
   const [internal, setInternal] = useState(defaultValue ?? options[0]?.value ?? "");
   const current = value ?? internal;
@@ -97,9 +99,12 @@ export function Dropdown({
         aria-expanded={open}
         aria-controls={listId}
         aria-label={label}
+        aria-invalid={invalid || undefined}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className={`${field} flex items-center gap-3 pr-4 text-left ${open ? "border-limetext ring-4 ring-limetext/15" : ""}`}
+        className={`${field} flex items-center gap-3 pr-4 text-left ${
+          invalid ? "border-red-500/70 hover:border-red-500 focus:border-red-500 focus:ring-red-500/15" : open ? "border-limetext ring-4 ring-limetext/15" : ""
+        }`}
       >
         {selected?.leading}
         <span className="flex min-w-0 flex-1 flex-col">

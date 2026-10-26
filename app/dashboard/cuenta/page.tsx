@@ -41,9 +41,18 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised font-display text-2xl font-semibold uppercase text-limetext ring-1 ring-line">
-          {email.slice(0, 1)}
-        </span>
+        {/* The profile photo is the connected Instagram account's; without one, the email's initial. */}
+        {accounts?.[0] ? (
+          <span className="ig-bg shrink-0 rounded-full p-[2.5px]">
+            <span className="block rounded-full bg-ink p-0.5">
+              <IgAvatar userId={user.id} accountId={accounts[0].id} username={accounts[0].username} size="size-16" />
+            </span>
+          </span>
+        ) : (
+          <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised font-display text-2xl font-semibold uppercase text-limetext ring-1 ring-line">
+            {email.slice(0, 1)}
+          </span>
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate text-3xl font-semibold">Mi cuenta</h1>
           <p className="truncate text-sm text-muted">

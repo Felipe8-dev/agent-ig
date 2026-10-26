@@ -14,7 +14,9 @@ import { isReplyLength } from "@/lib/reply-length";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/supabase/server";
 
-export type ActionState = { error?: string; ok?: boolean } | undefined;
+export type BotField = "name" | "context" | "tone" | "rules" | "model" | "api_key" | "ig_account_id";
+export type MissingField = { field: BotField; tab: "training" | "model" | "channel"; label: string; message: string };
+export type ActionState = { error?: string; ok?: boolean; missing?: MissingField[] } | undefined;
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 - 32 * 1024;
 
@@ -23,14 +25,6 @@ async function ownedBot(botId: string) {
   const { data: bot } = await supabase.from("bots").select("id").eq("id", botId).maybeSingle();
   if (!bot) throw new Error("Bot no encontrado");
   return { supabase, user };
-}
-
-export async function createBot(formData: FormData) {
-  const { supabase, user } = await requireUser();
-  const name = String(formData.get("name") ?? "").trim() || "Mi bot";
-  const { data, error } = await supabase.from("bots").insert({ user_id: user.id, name }).select("id").single();
-  if (error) throw error;
-  redirect(`/dashboard/bot/${data.id}`);
 }
 
 const botSchema = z.object({
@@ -47,10 +41,52 @@ const botSchema = z.object({
   clear_api_key: z.boolean(),
 });
 
-export async function updateBot(botId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase } = await ownedBot(botId);
+const MIN_CONTEXT = 30;
+const INCOMPLETE = "Debes terminar de configurar el bot antes de guardarlo. Te marcamos lo que falta.";
 
-  const parsed = botSchema.safeParse({
+// A bot is only saved once it has everything it needs to answer: say exactly what is still missing and where.
+function collectMissing(formData: FormData, storedHasKey: boolean): MissingField[] {
+  const text = (k: string) => String(formData.get(k) ?? "").trim();
+  const provider = text("provider");
+  const requiresKey = isProvider(provider) && PROVIDERS[provider].requiresKey;
+  const hasKey = (storedHasKey && formData.get("clear_api_key") !== "on") || text("api_key") !== "";
+  const out: MissingField[] = [];
+  if (!text("name")) {
+    out.push({ field: "name", tab: "training", label: "Nombre del bot", message: "Ponle un nombre al bot." });
+  }
+  if (text("context").length < MIN_CONTEXT) {
+    out.push({
+      field: "context",
+      tab: "training",
+      label: "Sobre tu negocio",
+      message: `Cuéntale al bot qué vendes, precios y horarios (mínimo ${MIN_CONTEXT} caracteres).`,
+    });
+  }
+  if (!text("tone")) {
+    out.push({ field: "tone", tab: "training", label: "Tono", message: "Describe cómo debe hablar: formal o cercano, si tutea." });
+  }
+  if (!text("rules")) {
+    out.push({ field: "rules", tab: "training", label: "Reglas", message: "Escribe al menos una regla: qué debe hacer o evitar." });
+  }
+  if (!text("model")) {
+    out.push({ field: "model", tab: "model", label: "Modelo", message: "Elige el modelo de IA que usará el bot." });
+  }
+  if (requiresKey && !hasKey) {
+    out.push({ field: "api_key", tab: "model", label: "API key", message: "Este proveedor necesita tu propia API key." });
+  }
+  if (!text("ig_account_id")) {
+    out.push({
+      field: "ig_account_id",
+      tab: "channel",
+      label: "Cuenta de Instagram",
+      message: "Elige la cuenta de Instagram que responderá. Se conectan en Mi cuenta.",
+    });
+  }
+  return out;
+}
+
+function parseBot(formData: FormData) {
+  return botSchema.safeParse({
     name: formData.get("name"),
     context: formData.get("context") ?? "",
     tone: formData.get("tone") ?? "",
@@ -63,12 +99,41 @@ export async function updateBot(botId: string, _prev: ActionState, formData: For
     api_key: formData.get("api_key") ?? "",
     clear_api_key: formData.get("clear_api_key") === "on",
   });
+}
+
+// Creates a bot only when its configuration is complete; documents and the test chat come once it exists.
+export async function createBotFull(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const missing = collectMissing(formData, false);
+  if (missing.length) return { error: INCOMPLETE, missing };
+
+  const parsed = parseBot(formData);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { api_key, clear_api_key, ...fields } = parsed.data;
+  void clear_api_key; // creating a bot has no saved key to clear
 
-  if (fields.active && !fields.ig_account_id) {
-    return { error: "Conecta y selecciona una cuenta de Instagram antes de activar el bot." };
-  }
+  const { data: account } = await supabase.from("ig_accounts").select("id").eq("id", fields.ig_account_id!).maybeSingle();
+  if (!account) return { error: "Esa cuenta de Instagram ya no está conectada." };
+
+  const { data, error } = await supabase.from("bots").insert({ user_id: user.id, ...fields }).select("id").single();
+  if (error?.code === "23505") return { error: "Esa cuenta de Instagram ya tiene otro bot activo." };
+  if (error) return { error: error.message };
+  if (api_key) await createAdminClient().from("bots").update({ api_key: encrypt(api_key) }).eq("id", data.id);
+
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/bot/${data.id}?creado=1`);
+}
+
+export async function updateBot(botId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await ownedBot(botId);
+
+  const { data: stored } = await supabase.from("bots").select("has_api_key").eq("id", botId).single();
+  const missing = collectMissing(formData, Boolean(stored?.has_api_key));
+  if (missing.length) return { error: INCOMPLETE, missing };
+
+  const parsed = parseBot(formData);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { api_key, clear_api_key, ...fields } = parsed.data;
 
   const db = createAdminClient();
   if (api_key || clear_api_key) {
@@ -76,11 +141,6 @@ export async function updateBot(botId: string, _prev: ActionState, formData: For
       .from("bots")
       .update({ api_key: api_key ? encrypt(api_key) : null })
       .eq("id", botId);
-  }
-
-  if (fields.active && PROVIDERS[fields.provider as keyof typeof PROVIDERS].requiresKey) {
-    const { data } = await supabase.from("bots").select("has_api_key").eq("id", botId).single();
-    if (!data?.has_api_key) return { error: "Este proveedor necesita tu API key para activar el bot." };
   }
 
   const { error } = await supabase.from("bots").update(fields).eq("id", botId);

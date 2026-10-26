@@ -6,25 +6,31 @@ import { field } from "./ui";
 
 // A key or password field with a show/hide button.
 export function SecretField({
+  id,
   name,
   placeholder,
   autoComplete = "off",
   required,
   minLength,
   maxLength,
+  invalid = false,
 }: {
+  id?: string;
   name: string;
   placeholder?: string;
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
   maxLength?: number;
+  invalid?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   return (
     <div className="relative">
       <input
+        id={id}
         name={name}
+        aria-invalid={invalid || undefined}
         type={shown ? "text" : "password"}
         autoComplete={autoComplete}
         placeholder={placeholder}
@@ -32,7 +38,7 @@ export function SecretField({
         required={required}
         minLength={minLength}
         maxLength={maxLength}
-        className={`${field} pr-12 font-mono`}
+        className={`${field} pr-12 font-mono ${invalid ? "border-red-500/70 hover:border-red-500 focus:border-red-500 focus:ring-red-500/15" : ""}`}
       />
       <button
         type="button"

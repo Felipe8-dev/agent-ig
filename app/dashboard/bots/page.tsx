@@ -3,12 +3,10 @@ import { redirect } from "next/navigation";
 import { BotsIllustration, Icon } from "@/components/icons";
 import { FlashToast } from "@/components/flash-toast";
 import { LinkSpinner } from "@/components/link-spinner";
-import { SubmitButton } from "@/components/submit-button";
 import { StatusPill, btnPrimary } from "@/components/ui";
 import { PROVIDERS, isProvider } from "@/lib/providers";
 import { requireUser } from "@/lib/supabase/server";
 import { formatRelative, getTimeZone } from "@/lib/time";
-import { createBot } from "../actions";
 import { RowMenu } from "./row-menu";
 
 const PAGE_SIZES = [15, 50, 100] as const;
@@ -56,11 +54,10 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
           <h1 className="text-3xl font-semibold">Mis bots</h1>
           <p className="text-muted">Cada cuenta de Instagram puede tener un bot activo a la vez.</p>
         </div>
-        <form action={createBot}>
-          <SubmitButton className={btnPrimary}>
-            <Icon name="spark" className="size-4" /> Crear bot
-          </SubmitButton>
-        </form>
+        <Link href="/dashboard/bot/nuevo" className={btnPrimary}>
+          <Icon name="spark" className="size-4" /> Crear bot
+          <LinkSpinner reserve={false} />
+        </Link>
       </header>
 
       {bots?.length ? (

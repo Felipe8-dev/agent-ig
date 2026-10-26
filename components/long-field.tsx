@@ -12,6 +12,7 @@ export function LongField({
   maxLength,
   placeholder,
   inputRef,
+  invalid = false,
 }: {
   id: string;
   name: string;
@@ -20,6 +21,7 @@ export function LongField({
   maxLength: number;
   placeholder?: string;
   inputRef?: React.Ref<HTMLTextAreaElement>;
+  invalid?: boolean;
 }) {
   const [length, setLength] = useState(defaultValue.length);
   return (
@@ -32,8 +34,9 @@ export function LongField({
         defaultValue={defaultValue}
         maxLength={maxLength}
         placeholder={placeholder}
+        aria-invalid={invalid || undefined}
         onInput={(e) => setLength(e.currentTarget.value.length)}
-        className={`${field} min-h-32 resize-y pb-9 leading-relaxed`}
+        className={`${field} min-h-32 resize-y pb-9 leading-relaxed ${invalid ? "border-red-500/70 hover:border-red-500 focus:border-red-500 focus:ring-red-500/15" : ""}`}
       />
       <span
         className={`pointer-events-none absolute bottom-3 right-4 text-[11px] tabular-nums ${

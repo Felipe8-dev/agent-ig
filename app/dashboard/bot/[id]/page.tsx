@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FlashToast } from "@/components/flash-toast";
 import { Icon } from "@/components/icons";
 import { StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { BotForm } from "./bot-form";
+import { DeleteBotButton } from "./delete-bot-button";
 import { TestChat } from "./test-chat";
 
 export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
-  const { id } = await props.params;
+  const [{ id }, sp] = await Promise.all([props.params, props.searchParams]);
   const { supabase } = await requireUser();
 
   const { data: bot } = await supabase
@@ -25,13 +27,17 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
+      {sp.creado === "1" && <FlashToast message="Bot creado. Ya puedes subir documentos y probarlo." />}
       <header className="flex flex-col gap-4">
-        <Link
-          href="/dashboard/bots"
-          className="inline-flex w-fit items-center gap-1.5 text-sm text-muted transition hover:text-white"
-        >
-          <Icon name="arrowLeft" className="size-4" /> Mis bots
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link
+            href="/dashboard/bots"
+            className="inline-flex w-fit items-center gap-1.5 text-sm text-muted transition hover:text-white"
+          >
+            <Icon name="arrowLeft" className="size-4" /> Mis bots
+          </Link>
+          <DeleteBotButton botId={bot.id} name={bot.name} />
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <h1 className="text-3xl font-semibold">{bot.name}</h1>
@@ -50,7 +56,7 @@ export default async function BotPage(props: PageProps<"/dashboard/bot/[id]">) {
       </header>
 
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-        <BotForm bot={bot} accounts={accounts ?? []} documents={documents ?? []} />
+        <BotForm mode="edit" bot={bot} accounts={accounts ?? []} documents={documents ?? []} />
 
         <aside className="flex flex-col gap-3 lg:[@media(min-height:900px)]:sticky lg:[@media(min-height:900px)]:top-8">
           <h2 className="text-sm font-medium">Probar el bot</h2>
