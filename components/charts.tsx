@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Icon } from "./icons";
 
-// Charts drawn straight to SVG from the panel's own numbers: thin marks, faint grid, one hue for the data that
-// matters and a neutral for the rest. Each has a hover layer, a legend where there are two series, and a
-// table for screen readers.
+// Charts for Inicio, drawn in plain SVG/HTML from the panel's own numbers. Their shapes come from the Chubai
+// panels (area trend with a period switch, donut with the rate in the middle, labelled bars, bars with the name
+// inside, progress ring), recoloured with this panel's tokens: lime for what matters, neutral for the rest.
+// Each has a hover layer and a table or label for screen readers.
 
-const W = 640;
 const fmt = (n: number) => n.toLocaleString("es");
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 
 // A round ceiling that divides evenly into four grid steps, so every tick is a whole number.
 function niceMax(max: number) {
@@ -17,160 +19,322 @@ function niceMax(max: number) {
   return Math.ceil(unit * 4);
 }
 
-function pointerIndex(e: React.PointerEvent<SVGSVGElement>, count: number, left: number, right: number) {
-  const box = e.currentTarget.getBoundingClientRect();
-  const x = ((e.clientX - box.left) / box.width) * W;
-  const t = (x - left) / (W - left - right);
-  return Math.min(count - 1, Math.max(0, Math.round(t * (count - 1))));
+// ---------------------------------------------------------------------------------------------------------------
+// The card every chart sits in: title and description, a control on the right, the chart, a line with the key datum.
+
+export function ChartPanel({
+  title,
+  description,
+  action,
+  footer,
+  children,
+  className = "",
+}: {
+  title: string;
+  description?: React.ReactNode;
+  action?: React.ReactNode;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`flex flex-col rounded-2xl bg-panel ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+        </div>
+        {action}
+      </div>
+      <div className="flex flex-1 flex-col justify-center px-5 py-4">{children}</div>
+      {footer && <div className="px-5 pb-5 text-sm text-muted">{footer}</div>}
+    </section>
+  );
 }
 
-export function ActivityChart({
-  labels,
-  received,
-  sent,
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
 }: {
-  labels: string[];
-  received: number[];
-  sent: number[];
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+  label: string;
 }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 gap-0.5 rounded-xl bg-raised p-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            o.value === value ? "bg-panel text-white shadow-sm" : "text-muted hover:text-white"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Trend: area chart of messages per day, with a period switch, a reference line at the average and a comparison
+// with the stretch just before.
+
+const W = 640;
+
+export function TrendCard({ labels, received, sent }: { labels: string[]; received: number[]; sent: number[] }) {
+  const [days, setDays] = useState<"7" | "14" | "30">("14");
+  const [metric, setMetric] = useState<"received" | "sent">("received");
   const [hover, setHover] = useState<number | null>(null);
-  const H = 232;
-  const L = 34;
-  const R = 12;
-  const T = 12;
-  const B = 28;
-  const max = niceMax(Math.max(...received, ...sent));
+  const gradient = useId();
+
+  const span = Number(days);
   const n = labels.length;
-  const x = (i: number) => L + (i / (n - 1)) * (W - L - R);
+  const series = metric === "received" ? received : sent;
+  const current = series.slice(n - span);
+  const before = series.slice(n - 2 * span, n - span);
+  const shownLabels = labels.slice(n - span);
+  const total = sum(current);
+  const previous = sum(before);
+  const change = previous > 0 ? ((total - previous) / previous) * 100 : null;
+  const average = total / span;
+  const name = metric === "received" ? "Mensajes de clientes" : "Respuestas";
+
+  const H = 240;
+  const L = 36;
+  const R = 12;
+  const T = 14;
+  const B = 28;
+  const max = niceMax(Math.max(...current, average));
+  const x = (i: number) => L + (i / (span - 1)) * (W - L - R);
   const y = (v: number) => T + (1 - v / max) * (H - T - B);
-  const path = (a: number[]) => a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-  const area = `${path(received)} L${x(n - 1)} ${y(0)} L${x(0)} ${y(0)} Z`;
-  const quiet = received.every((v) => v === 0) && sent.every((v) => v === 0);
-  const every = n > 10 ? 3 : 1;
+  const line = current.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const area = `${line} L${x(span - 1)} ${y(0)} L${x(0)} ${y(0)} Z`;
+  const every = span > 10 ? Math.ceil(span / 6) : 1;
+
+  function move(e: React.PointerEvent<SVGSVGElement>) {
+    const box = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    setHover(Math.min(span - 1, Math.max(0, Math.round(((px - L) / (W - L - R)) * (span - 1)))));
+  }
 
   return (
-    <figure className="flex flex-col gap-3">
-      <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
-        <span className="inline-flex items-center gap-2">
-          <span className="h-0.5 w-4 rounded-full bg-limetext" aria-hidden /> Mensajes de clientes
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <span className="h-0.5 w-4 rounded-full bg-zinc-400" aria-hidden /> Respuestas (bot y tú)
-        </span>
-      </figcaption>
-
+    <ChartPanel
+      title="Actividad"
+      description={`${name} por día`}
+      action={
+        <div className="flex flex-wrap gap-2">
+          <Segmented
+            label="Qué mostrar"
+            value={metric}
+            onChange={setMetric}
+            options={[
+              { value: "received", label: "Clientes" },
+              { value: "sent", label: "Respuestas" },
+            ]}
+          />
+          <Segmented
+            label="Periodo"
+            value={days}
+            onChange={(v) => {
+              setDays(v);
+              setHover(null);
+            }}
+            options={[
+              { value: "7", label: "7 días" },
+              { value: "14", label: "14 días" },
+              { value: "30", label: "30 días" },
+            ]}
+          />
+        </div>
+      }
+      footer={
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Icon name="spark" className="size-4 text-limetext" />
+          <span className="text-white">
+            {change === null
+              ? `${fmt(total)} en los últimos ${span} días.`
+              : `${change >= 0 ? "Subió" : "Bajó"} ${Math.abs(change).toFixed(1).replace(".", ",")} % frente a los ${span} días anteriores.`}
+          </span>
+          <span>
+            {fmt(total)} en total · {average.toFixed(1).replace(".", ",")} por día
+          </span>
+        </p>
+      }
+    >
       <div className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full touch-pan-y"
+          className="w-full touch-pan-y text-limetext"
           role="img"
-          aria-label={`Mensajes por día en los últimos ${n} días: ${fmt(received.reduce((a, b) => a + b, 0))} recibidos y ${fmt(sent.reduce((a, b) => a + b, 0))} enviados.`}
-          onPointerMove={(e) => setHover(pointerIndex(e, n, L, R))}
+          aria-label={`${name} por día en los últimos ${span} días: ${fmt(total)} en total.`}
+          onPointerMove={move}
           onPointerLeave={() => setHover(null)}
         >
+          <defs>
+            <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="currentColor" stopOpacity={0.28} />
+              <stop offset="95%" stopColor="currentColor" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
           {[0, 1, 2, 3, 4].map((t) => {
             const v = (max / 4) * t;
             return (
               <g key={t}>
-                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className={t === 0 ? "stroke-zinc-600" : "stroke-line"} strokeWidth={1} />
+                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth={1} strokeOpacity={0.8} />
                 <text x={L - 8} y={y(v) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
                   {fmt(v)}
                 </text>
               </g>
             );
           })}
-          {labels.map((l, i) =>
-            // the last day is always named; a regular label too close to it would collide
-            i === n - 1 || (i % every === 0 && n - 1 - i >= 2) ? (
-              <text key={l + i} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className="fill-muted text-[11px]">
+          {shownLabels.map((l, i) =>
+            i === span - 1 || (i % every === 0 && span - 1 - i >= 2) ? (
+              <text
+                key={l + i}
+                x={x(i)}
+                y={H - 8}
+                textAnchor={i === 0 ? "start" : i === span - 1 ? "end" : "middle"}
+                className="fill-muted text-[11px]"
+              >
                 {l}
               </text>
             ) : null,
           )}
 
-          <path d={area} className="fill-limetext/10" />
-          <path d={path(sent)} fill="none" className="stroke-zinc-400" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-          <path d={path(received)} fill="none" className="stroke-limetext" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <g className="text-limetext">
+            <path d={area} fill={`url(#${gradient})`} />
+            <path d={line} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          </g>
+
+          {total > 0 && (
+            <g>
+              <line x1={L} x2={W - R} y1={y(average)} y2={y(average)} className="stroke-zinc-500" strokeWidth={1} strokeDasharray="4 4" />
+              <text x={W - R} y={y(average) - 5} textAnchor="end" className="fill-muted text-[10px]">
+                Promedio {average.toFixed(1).replace(".", ",")}
+              </text>
+            </g>
+          )}
 
           {hover !== null && (
             <g>
-              <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="stroke-zinc-600" strokeWidth={1} strokeDasharray="3 3" />
-              <circle cx={x(hover)} cy={y(sent[hover])} r={4} className="fill-zinc-400 stroke-ink" strokeWidth={2} />
-              <circle cx={x(hover)} cy={y(received[hover])} r={4} className="fill-limetext stroke-ink" strokeWidth={2} />
+              <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="stroke-zinc-500" strokeWidth={1} />
+              <circle cx={x(hover)} cy={y(current[hover])} r={4.5} className="fill-limetext stroke-panel" strokeWidth={2} />
             </g>
           )}
         </svg>
 
         {hover !== null && (
           <div
-            className="pointer-events-none absolute top-2 z-10 min-w-36 rounded-lg border border-line bg-panel px-3 py-2 text-xs shadow-xl shadow-black/30"
+            className="pointer-events-none absolute top-1 z-10 min-w-32 rounded-lg border border-line bg-ink px-3 py-2 text-xs shadow-xl shadow-black/30"
             style={{
               left: `${(x(hover) / W) * 100}%`,
-              transform: `translateX(${hover > n / 2 ? "calc(-100% - 12px)" : "12px"})`,
+              transform: `translateX(${hover > span / 2 ? "calc(-100% - 12px)" : "12px"})`,
             }}
           >
-            <p className="mb-1 font-medium text-white">{labels[hover]}</p>
+            <p className="font-medium text-white">{shownLabels[hover]}</p>
             <p className="flex items-center justify-between gap-4">
-              <span className="inline-flex items-center gap-1.5 text-muted">
-                <span className="size-2 rounded-full bg-limetext" /> Clientes
-              </span>
-              <span className="tabular-nums text-white">{fmt(received[hover])}</span>
-            </p>
-            <p className="flex items-center justify-between gap-4">
-              <span className="inline-flex items-center gap-1.5 text-muted">
-                <span className="size-2 rounded-full bg-zinc-400" /> Respuestas
-              </span>
-              <span className="tabular-nums text-white">{fmt(sent[hover])}</span>
+              <span className="text-muted">{metric === "received" ? "Clientes" : "Respuestas"}</span>
+              <span className="tabular-nums text-white">{fmt(current[hover])}</span>
             </p>
           </div>
         )}
 
-        {quiet && (
-          <p className="pointer-events-none absolute inset-x-0 top-[38%] text-center text-sm text-muted">
+        {total === 0 && (
+          <p className="pointer-events-none absolute inset-x-0 top-[40%] text-center text-sm text-muted">
             Todavía no hay mensajes en estos días.
           </p>
         )}
       </div>
 
       <table className="sr-only">
-        <caption>Mensajes por día</caption>
+        <caption>{name} por día</caption>
         <thead>
           <tr>
             <th>Día</th>
-            <th>Clientes</th>
-            <th>Respuestas</th>
+            <th>Mensajes</th>
           </tr>
         </thead>
         <tbody>
-          {labels.map((l, i) => (
+          {shownLabels.map((l, i) => (
             <tr key={l + i}>
               <td>{l}</td>
-              <td>{received[i]}</td>
-              <td>{sent[i]}</td>
+              <td>{current[i]}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </figure>
+    </ChartPanel>
   );
 }
 
-export function HourChart({ values }: { values: number[] }) {
+// ---------------------------------------------------------------------------------------------------------------
+// Rhythm: when customers write, by hour of the day or by weekday. Bars with their value on top; the peak in lime.
+
+export function RhythmCard({ byHour, byWeekday }: { byHour: number[]; byWeekday: number[] }) {
+  const [view, setView] = useState<"hour" | "weekday">("hour");
   const [hover, setHover] = useState<number | null>(null);
-  const H = 190;
-  const L = 8;
-  const R = 8;
-  const T = 22;
-  const B = 24;
+  const values = view === "hour" ? byHour : byWeekday;
+  const labels = view === "hour" ? byHour.map((_, i) => `${i}h`) : ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+  const long =
+    view === "hour"
+      ? byHour.map((_, i) => `${String(i).padStart(2, "0")}:00 – ${String((i + 1) % 24).padStart(2, "0")}:00`)
+      : ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
   const max = Math.max(...values);
   const peak = max > 0 ? values.indexOf(max) : -1;
-  const slot = (W - L - R) / 24;
-  const barW = Math.max(6, slot - 6);
-  const h = (v: number) => (max === 0 ? 0 : (v / max) * (H - T - B));
+  const count = values.length;
+
+  const W = 380;
+  const H = 220;
+  const L = 8;
+  const R = 8;
+  const T = 24;
+  const B = 24;
+  const slot = (W - L - R) / count;
+  const barW = Math.min(view === "hour" ? slot - 6 : 56, slot - 6);
   const cx = (i: number) => L + slot * i + slot / 2;
+  const h = (v: number) => (max === 0 ? 0 : (v / max) * (H - T - B));
+  const labelEvery = view === "hour" ? 3 : 1;
 
   return (
-    <figure className="flex flex-col gap-3">
+    <ChartPanel
+      title="¿Cuándo te escriben?"
+      description="Mensajes de clientes en los últimos 30 días"
+      action={
+        <Segmented
+          label="Ver por"
+          value={view}
+          onChange={(v) => {
+            setView(v);
+            setHover(null);
+          }}
+          options={[
+            { value: "hour", label: "Hora" },
+            { value: "weekday", label: "Día" },
+          ]}
+        />
+      }
+      footer={
+        peak >= 0 ? (
+          <p className="flex items-center gap-2">
+            <Icon name="clock" className="size-4 text-limetext" />
+            <span className="text-white">
+              {view === "hour" ? `Más mensajes entre ${long[peak]}.` : `El ${long[peak].toLowerCase()} es el día más movido.`}
+            </span>
+          </p>
+        ) : (
+          <p>Cuando lleguen mensajes verás aquí cuándo escriben.</p>
+        )
+      }
+    >
       <div className="relative">
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -178,54 +342,55 @@ export function HourChart({ values }: { values: number[] }) {
           role="img"
           aria-label={
             peak >= 0
-              ? `Mensajes de clientes por hora. La hora con más mensajes es las ${peak}:00, con ${fmt(max)}.`
-              : "Mensajes de clientes por hora. Todavía no hay mensajes."
+              ? `Mensajes de clientes por ${view === "hour" ? "hora" : "día de la semana"}. El pico es ${long[peak]}, con ${fmt(max)}.`
+              : "Todavía no hay mensajes de clientes."
           }
-          onPointerMove={(e) => setHover(pointerIndex(e, 24, L + slot / 2, R + slot / 2))}
+          onPointerMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            const px = ((e.clientX - box.left) / box.width) * W;
+            setHover(Math.min(count - 1, Math.max(0, Math.floor((px - L) / slot))));
+          }}
           onPointerLeave={() => setHover(null)}
         >
-          <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-zinc-600" strokeWidth={1} />
+          <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-line" strokeWidth={1} />
           {values.map((v, i) => {
             const top = H - B - h(v);
-            const active = i === peak || i === hover;
+            const on = i === peak || i === hover;
+            const r = Math.min(8, barW / 2);
             return (
               <g key={i}>
-                {/* a taller invisible target than the bar itself */}
-                <rect x={cx(i) - slot / 2} y={T} width={slot} height={H - T - B} fill="transparent" />
                 {v > 0 ? (
                   <path
-                    d={`M${cx(i) - barW / 2} ${H - B} V${top + 4} Q${cx(i) - barW / 2} ${top} ${cx(i) - barW / 2 + 4} ${top} H${cx(i) + barW / 2 - 4} Q${cx(i) + barW / 2} ${top} ${cx(i) + barW / 2} ${top + 4} V${H - B} Z`}
-                    className={active ? "fill-limetext" : "fill-zinc-700"}
+                    d={`M${cx(i) - barW / 2} ${H - B} V${top + r} Q${cx(i) - barW / 2} ${top} ${cx(i) - barW / 2 + r} ${top} H${cx(i) + barW / 2 - r} Q${cx(i) + barW / 2} ${top} ${cx(i) + barW / 2} ${top + r} V${H - B} Z`}
+                    className={on ? "fill-limetext" : "fill-zinc-700"}
                   />
                 ) : (
                   <rect x={cx(i) - barW / 2} y={H - B - 2} width={barW} height={2} rx={1} className="fill-zinc-700" />
                 )}
+                {(view === "weekday" || on) && v > 0 && (
+                  <text x={cx(i)} y={top - 7} textAnchor="middle" className="fill-white text-[11px] font-medium tabular-nums">
+                    {fmt(v)}
+                  </text>
+                )}
+                {i % labelEvery === 0 && (
+                  <text x={cx(i)} y={H - 6} textAnchor="middle" className="fill-muted text-[11px] tabular-nums">
+                    {labels[i]}
+                  </text>
+                )}
               </g>
             );
           })}
-          {peak >= 0 && (
-            <text x={cx(peak)} y={H - B - h(max) - 8} textAnchor="middle" className="fill-white text-[11px] font-medium tabular-nums">
-              {fmt(max)}
-            </text>
-          )}
-          {[0, 3, 6, 9, 12, 15, 18, 21].map((hr) => (
-            <text key={hr} x={cx(hr)} y={H - 6} textAnchor="middle" className="fill-muted text-[11px] tabular-nums">
-              {hr}h
-            </text>
-          ))}
         </svg>
 
         {hover !== null && (
           <div
-            className="pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-panel px-3 py-2 text-xs shadow-xl shadow-black/30"
+            className="pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-ink px-3 py-2 text-xs shadow-xl shadow-black/30"
             style={{
               left: `${(cx(hover) / W) * 100}%`,
-              transform: `translateX(${hover > 12 ? "calc(-100% - 8px)" : "8px"})`,
+              transform: `translateX(${hover > count / 2 ? "calc(-100% - 8px)" : "8px"})`,
             }}
           >
-            <p className="font-medium text-white">
-              {String(hover).padStart(2, "0")}:00 – {String((hover + 1) % 24).padStart(2, "0")}:00
-            </p>
+            <p className="font-medium text-white">{long[hover]}</p>
             <p className="tabular-nums text-muted">
               {fmt(values[hover])} {values[hover] === 1 ? "mensaje" : "mensajes"}
             </p>
@@ -234,54 +399,188 @@ export function HourChart({ values }: { values: number[] }) {
       </div>
 
       <table className="sr-only">
-        <caption>Mensajes de clientes por hora</caption>
+        <caption>Mensajes de clientes por {view === "hour" ? "hora" : "día"}</caption>
         <tbody>
           {values.map((v, i) => (
             <tr key={i}>
-              <th>{i}:00</th>
+              <th>{long[i]}</th>
               <td>{v}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    </figure>
+    </ChartPanel>
   );
 }
 
-// One bar split into parts that add up to the whole, each with its count and share.
-export function SplitBar({ parts }: { parts: { label: string; value: number; tone: "lime" | "neutral" }[] }) {
-  const total = parts.reduce((a, p) => a + p.value, 0);
+// ---------------------------------------------------------------------------------------------------------------
+// Split: a donut with the bot's share in the middle and the legend with exact figures beside it.
+
+export function SplitCard({ bot, owner }: { bot: number; owner: number }) {
+  const total = bot + owner;
+  const parts = [
+    { label: "Bot", value: bot, tone: "text-limetext", dot: "bg-lime" },
+    { label: "Tú (a mano)", value: owner, tone: "text-zinc-400", dot: "bg-zinc-400" },
+  ].sort((a, b) => b.value - a.value);
+
+  const size = 156;
+  const stroke = 22;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const gap = total > 0 && parts.filter((p) => p.value > 0).length > 1 ? 6 : 0;
+  let offset = 0;
+
   return (
-    <figure className="flex flex-col gap-4">
-      <div
-        className="flex h-3 gap-0.5 overflow-hidden rounded-full bg-raised"
-        role="img"
-        aria-label={parts.map((p) => `${p.label}: ${fmt(p.value)}`).join(", ")}
-      >
-        {total > 0 &&
-          parts
-            .filter((p) => p.value > 0)
-            .map((p) => (
-              <span
-                key={p.label}
-                title={`${p.label}: ${fmt(p.value)}`}
-                className={p.tone === "lime" ? "bg-lime" : "bg-zinc-400"}
-                style={{ width: `${(p.value / total) * 100}%` }}
-              />
-            ))}
-      </div>
-      <ul className="flex flex-col gap-2.5">
-        {parts.map((p) => (
-          <li key={p.label} className="flex items-center gap-3 text-sm">
-            <span className={`size-2.5 rounded-full ${p.tone === "lime" ? "bg-lime" : "bg-zinc-400"}`} aria-hidden />
-            <span className="flex-1 text-muted">{p.label}</span>
-            <span className="tabular-nums text-white">{fmt(p.value)}</span>
-            <span className="w-12 text-right tabular-nums text-muted">
-              {total > 0 ? `${Math.round((p.value / total) * 100)} %` : "—"}
+    <ChartPanel
+      title="Quién responde"
+      description="Respuestas de los últimos 30 días"
+      footer={
+        total > 0 ? (
+          <p className="flex items-center gap-2">
+            <Icon name="bot" className="size-4 text-limetext" />
+            <span className="text-white">
+              {fmt(total)} {total === 1 ? "respuesta" : "respuestas"} en total.
             </span>
+          </p>
+        ) : (
+          <p>Todavía no hay respuestas en este periodo.</p>
+        )
+      }
+    >
+      <div className="flex flex-col items-center gap-6">
+        <div className="relative shrink-0" style={{ width: size, height: size }}>
+          <svg
+            width={size}
+            height={size}
+            viewBox={`0 0 ${size} ${size}`}
+            className="-rotate-90"
+            role="img"
+            aria-label={parts.map((p) => `${p.label}: ${fmt(p.value)}`).join(", ")}
+          >
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-raised" />
+            {total > 0 &&
+              parts
+                .filter((p) => p.value > 0)
+                .map((p) => {
+                  const len = (p.value / total) * circ;
+                  const dash = Math.max(0, len - gap);
+                  const el = (
+                    <circle
+                      key={p.label}
+                      cx={size / 2}
+                      cy={size / 2}
+                      r={r}
+                      fill="none"
+                      strokeWidth={stroke}
+                      strokeDasharray={`${dash} ${circ - dash}`}
+                      strokeDashoffset={-offset}
+                      className={p.tone === "text-limetext" ? "stroke-limetext" : "stroke-zinc-400"}
+                    >
+                      <title>{`${p.label}: ${fmt(p.value)}`}</title>
+                    </circle>
+                  );
+                  offset += len;
+                  return el;
+                })}
+          </svg>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="font-display text-3xl font-semibold tabular-nums">
+              {total > 0 ? `${Math.round((bot / total) * 100)} %` : "—"}
+            </span>
+            <span className="text-xs text-muted">del bot</span>
+          </div>
+        </div>
+
+        <ul className="flex w-full flex-col gap-3">
+          {parts.map((p) => (
+            <li key={p.label} className="flex items-center gap-2.5 text-sm">
+              <span className={`size-3 shrink-0 rounded ${p.dot}`} aria-hidden />
+              <span className="flex-1 text-zinc-300">{p.label}</span>
+              <span className="font-semibold tabular-nums">{fmt(p.value)}</span>
+              <span className="w-14 text-right text-xs tabular-nums text-muted">
+                {total > 0 ? `${((p.value / total) * 100).toFixed(1).replace(".", ",")} %` : "—"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </ChartPanel>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ranking: horizontal bars with the name inside and the figure on the right; only the first is in lime.
+
+export function BotBars({ rows }: { rows: { id: string; name: string; value: number; href: string }[] }) {
+  const sorted = [...rows].sort((a, b) => b.value - a.value);
+  const max = Math.max(1, ...sorted.map((r) => r.value));
+  return (
+    <ChartPanel
+      title="Conversaciones por bot"
+      description="Cuántos clientes ha atendido cada bot"
+      footer={
+        sorted[0]?.value > 0 ? (
+          <p className="flex items-center gap-2">
+            <Icon name="bot" className="size-4 text-limetext" />
+            <span className="text-white">{sorted[0].name} es el que más conversa.</span>
+          </p>
+        ) : (
+          <p>Cuando tus bots reciban mensajes, verás aquí cuál conversa más.</p>
+        )
+      }
+    >
+      <ul className="flex flex-col gap-2.5">
+        {sorted.map((r, i) => (
+          <li key={r.id} className="flex items-center gap-3">
+            <a
+              href={r.href}
+              title={`${r.name}: ${fmt(r.value)} conversaciones`}
+              className={`flex h-10 min-w-24 items-center rounded-xl px-3 text-sm font-medium transition hover:brightness-110 ${
+                i === 0 && r.value > 0 ? "bg-lime text-onlime" : "bg-zinc-700 text-white"
+              }`}
+              style={{ width: `${Math.max(14, (r.value / max) * 100)}%` }}
+            >
+              <span className="truncate">{r.name}</span>
+            </a>
+            <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(r.value)}</span>
           </li>
         ))}
       </ul>
-    </figure>
+    </ChartPanel>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ring: a rate as a progress ring, with the figure in the middle.
+
+export function RateRing({ rate, hasData, label, size = 76 }: { rate: number; hasData: boolean; label: string; size?: number }) {
+  const stroke = 8;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const progress = hasData ? Math.min(Math.max(rate, 0), 100) / 100 : 0;
+  return (
+    <div className="flex items-center gap-3.5">
+      <div className="relative shrink-0" style={{ width: size, height: size }}>
+        <svg width={size} height={size} className="-rotate-90" role="img" aria-label={hasData ? `${label}: ${Math.round(rate)} %` : label}>
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-raised" />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={circ * (1 - progress)}
+            className="stroke-limetext"
+            style={{ transition: "stroke-dashoffset .6s ease" }}
+          />
+        </svg>
+        <span className="absolute inset-0 grid place-items-center font-display text-lg font-semibold tabular-nums">
+          {hasData ? `${Math.round(rate)}%` : "—"}
+        </span>
+      </div>
+      <span className="text-sm text-muted">{label}</span>
+    </div>
   );
 }

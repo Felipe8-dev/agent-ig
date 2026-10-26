@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ActivityChart, HourChart, SplitBar } from "@/components/charts";
+import { BotBars, RateRing, RhythmCard, SplitCard, TrendCard } from "@/components/charts";
 import { Icon, type IconName } from "@/components/icons";
 import { NavPending } from "@/components/nav-pending";
 import { Avatar, btnPrimary } from "@/components/ui";
@@ -18,12 +18,13 @@ export default async function Dashboard() {
     { count: todayCount },
     { count: pendingCount },
     { count: pausedCount },
+    { count: totalCount },
     { data: recent },
     { data: messageRows },
   ] =
     await Promise.all([
       supabase.from("ig_accounts").select("id, username, needs_reconnect").order("created_at"),
-      supabase.from("bots").select("id, active").order("created_at"),
+      supabase.from("bots").select("id, name, active, conversations(count)").order("created_at"),
       supabase
         .from("conversations")
         .select("id", { count: "exact", head: true })
@@ -33,25 +34,31 @@ export default async function Dashboard() {
         .from("conversations")
         .select("id", { count: "exact", head: true })
         .gt("paused_until", new Date().toISOString()),
+      supabase.from("conversations").select("id", { count: "exact", head: true }),
       supabase
         .from("conversations")
         .select("id, ig_sender_id, customer_name, customer_username, customer_pic, last_sender, last_message_preview, last_message_at")
         .order("last_message_at", { ascending: false })
         .limit(8),
-      // Two weeks of messages, only the columns the charts need.
+      // Two months of messages, only the columns the charts need.
       supabase
         .from("messages")
         .select("created_at, role, from_owner")
         .gte("created_at", startOfDay(tz, ACTIVITY_DAYS - 1).toISOString())
-        .limit(10000),
+        .limit(20000),
     ]);
   const activeCount = bots?.filter((b) => b.active).length ?? 0;
   const pending = pendingCount ?? 0;
   const disconnected = accounts?.filter((a) => a.needs_reconnect) ?? [];
   const needsPassword = user.app_metadata?.has_password !== true;
   const activity = buildActivity(messageRows ?? [], tz);
-  const peakHour = activity.byHour.some((v) => v > 0) ? activity.byHour.indexOf(Math.max(...activity.byHour)) : -1;
-  const hh = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
+  const total = totalCount ?? 0;
+  const botRows = (bots ?? []).map((b) => ({
+    id: b.id,
+    name: b.name,
+    value: (b.conversations as unknown as { count: number }[])[0]?.count ?? 0,
+    href: `/dashboard/conversaciones?bot=${b.id}`,
+  }));
 
   // The one finding of the screen, stated first.
   const finding =
@@ -101,57 +108,24 @@ export default async function Dashboard() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-x-14 gap-y-6">
       <dl className="flex flex-wrap gap-x-14 gap-y-6">
         <Figure label="Sin responder" value={pending} href="/dashboard/conversaciones?estado=pendiente" accent={pending > 0} />
         <Figure label="Conversaciones hoy" value={todayCount ?? 0} href="/dashboard/conversaciones?t=hoy" />
         <Figure label="En pausa" value={pausedCount ?? 0} href="/dashboard/conversaciones?estado=pausada" />
         <Figure label="Bots activos" value={activeCount} suffix={`de ${bots?.length ?? 0}`} href="/dashboard/bots" />
       </dl>
-
-      <section className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold">Actividad</h2>
-          <p className="text-sm text-muted">
-            {activity.totalReceived > 0 || activity.totalSent > 0
-              ? `${activity.totalReceived.toLocaleString("es")} mensajes de clientes y ${activity.totalSent.toLocaleString("es")} respuestas en los últimos ${ACTIVITY_DAYS} días.`
-              : `Sin mensajes en los últimos ${ACTIVITY_DAYS} días.`}
-          </p>
-        </div>
-        <ActivityChart labels={activity.labels} received={activity.received} sent={activity.sent} />
-      </section>
-
-      <div className="grid gap-12 md:grid-cols-2">
-        <section className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">¿A qué hora te escriben?</h2>
-            <p className="text-sm text-muted">
-              {peakHour >= 0
-                ? `Más mensajes entre las ${hh(peakHour)} y las ${hh(peakHour + 1)}.`
-                : "Cuando lleguen mensajes verás aquí sus horas."}
-            </p>
-          </div>
-          <HourChart values={activity.byHour} />
-        </section>
-
-        <section className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">Quién responde</h2>
-            <p className="text-sm text-muted">
-              {activity.bot + activity.owner > 0
-                ? `De ${(activity.bot + activity.owner).toLocaleString("es")} respuestas, el bot envió ${Math.round(
-                    (activity.bot / (activity.bot + activity.owner)) * 100,
-                  )} %.`
-                : "Todavía no hay respuestas en este periodo."}
-            </p>
-          </div>
-          <SplitBar
-            parts={[
-              { label: "Bot", value: activity.bot, tone: "lime" },
-              { label: "Tú, desde Instagram o el panel", value: activity.owner, tone: "neutral" },
-            ]}
-          />
-        </section>
+        <RateRing rate={total > 0 ? ((total - pending) / total) * 100 : 0} hasData={total > 0} label="de conversaciones atendidas" />
       </div>
+
+      <TrendCard labels={activity.labels} received={activity.received} sent={activity.sent} />
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <RhythmCard byHour={activity.byHour} byWeekday={activity.byWeekday} />
+        <SplitCard bot={activity.bot} owner={activity.owner} />
+      </div>
+
+      {botRows.length > 0 && <BotBars rows={botRows} />}
 
       <section className="flex flex-col">
         <div className="flex items-baseline justify-between border-b border-line pb-3">
