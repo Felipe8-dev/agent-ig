@@ -2,8 +2,10 @@
 
 import { useActionState, useRef, useState, useTransition } from "react";
 import { Icon, type IconName } from "@/components/icons";
+import { LongField } from "@/components/long-field";
+import { SecretField } from "@/components/secret-field";
 import { Spinner } from "@/components/spinner";
-import { btnPrimary, field } from "@/components/ui";
+import { Select, btnPrimary, field } from "@/components/ui";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { EXAMPLES, Example, fill } from "@/components/examples";
 import { REPLY_LENGTHS } from "@/lib/reply-length";
@@ -74,9 +76,7 @@ export function BotForm({
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}
             className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition ${
-              tab === t.id
-                ? "border-lime font-medium text-white"
-                : "border-transparent text-muted hover:text-white"
+              tab === t.id ? "border-lime font-medium text-white" : "border-transparent text-muted hover:text-white"
             }`}
           >
             <Icon name={t.icon} className="size-4" />
@@ -86,96 +86,87 @@ export function BotForm({
       </div>
 
       <form action={action} className="flex flex-col gap-10">
-        <div {...panel("training")} className="flex flex-col gap-10">
+        <div {...panel("training")} className="flex flex-col gap-12">
           <Group title="Qué sabe" description="Todo lo que el bot puede usar para responder. No inventa nada fuera de esto.">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Nombre del bot</span>
-              <input name="name" defaultValue={bot.name} required className={field} />
-            </label>
+            <Field label="Nombre del bot" htmlFor="name">
+              <input id="name" name="name" defaultValue={bot.name} required className={field} />
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="context" className="text-sm font-medium">
-                Sobre tu negocio
-              </label>
-              <span className="text-sm text-muted">
-                Qué vendes, precios, horarios, ubicación, envíos, formas de pago y preguntas frecuentes.
-              </span>
-              <textarea
+            <Field
+              label="Sobre tu negocio"
+              htmlFor="context"
+              hint="Qué vendes, precios, horarios, ubicación, envíos, formas de pago y preguntas frecuentes."
+            >
+              <LongField
                 id="context"
-                ref={contextRef}
                 name="context"
+                inputRef={contextRef}
                 defaultValue={bot.context}
                 rows={8}
+                maxLength={20000}
                 placeholder="Somos..., estamos en..., horario..., precios..."
-                className={field}
               />
               <Example text={EXAMPLES.context} onUse={() => fill(contextRef.current, EXAMPLES.context, "\n\n")} />
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Documentos</span>
-              <span className="text-sm text-muted">
-                Catálogos, listas de precios o políticas. El bot los lee y los usa como fuente al responder.
-              </span>
+            <Field label="Documentos" hint="Catálogos, listas de precios o políticas. El bot los lee y los usa como fuente al responder.">
               <DocumentsPanel botId={bot.id} documents={documents} />
-            </div>
+            </Field>
           </Group>
 
           <Group title="Cómo responde" description="La voz del bot y los límites que debe respetar.">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="tone" className="text-sm font-medium">
-                Tono
-              </label>
-              <span className="text-sm text-muted">Formal o cercano, si tutea, si usa emojis.</span>
+            <Field label="Tono" htmlFor="tone" hint="Formal o cercano, si tutea, si usa emojis.">
               <input
                 id="tone"
                 ref={toneRef}
                 name="tone"
                 defaultValue={bot.tone}
+                maxLength={2000}
                 placeholder="Cercano, con emojis moderados, tutea al cliente"
                 className={field}
               />
               <Example text={EXAMPLES.tone} onUse={() => fill(toneRef.current, EXAMPLES.tone, ". ")} />
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="rules" className="text-sm font-medium">
-                Reglas
-              </label>
-              <span className="text-sm text-muted">
-                Qué debe hacer o evitar siempre: cómo tomar pedidos, cuándo pasar a una persona, temas prohibidos.
-              </span>
-              <textarea
+            <Field
+              label="Reglas"
+              htmlFor="rules"
+              hint="Qué debe hacer o evitar siempre: cómo tomar pedidos, cuándo pasar a una persona, temas prohibidos."
+            >
+              <LongField
                 id="rules"
-                ref={rulesRef}
                 name="rules"
+                inputRef={rulesRef}
                 defaultValue={bot.rules}
                 rows={5}
+                maxLength={5000}
                 placeholder="No ofrecer descuentos. Para reservas, enviar al link de la bio."
-                className={field}
               />
               <Example text={EXAMPLES.rules} onUse={() => fill(rulesRef.current, EXAMPLES.rules, "\n")} />
-            </div>
+            </Field>
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1.5 text-sm font-medium">Largo de las respuestas</legend>
-              <div className="grid gap-2 sm:grid-cols-3">
+            <fieldset className="flex flex-col gap-3">
+              <legend className="text-sm font-medium">Largo de las respuestas</legend>
+              <div className="grid gap-3 sm:grid-cols-3">
                 {Object.entries(REPLY_LENGTHS).map(([id, r]) => (
                   <label
                     key={id}
-                    className="flex cursor-pointer flex-col gap-0.5 rounded-lg border border-line bg-panel px-3.5 py-2.5 transition hover:border-zinc-600 has-[:checked]:border-limetext/70 has-[:checked]:bg-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-limetext/30"
+                    className="group relative flex cursor-pointer flex-col gap-1 rounded-xl border border-line bg-panel p-4 transition hover:border-zinc-600 has-[:checked]:border-limetext has-[:checked]:bg-raised has-[:checked]:ring-4 has-[:checked]:ring-limetext/10 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-limetext/20"
                   >
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      <input
-                        type="radio"
-                        name="reply_length"
-                        value={id}
-                        defaultChecked={bot.reply_length === id}
-                        className="accent-lime"
-                      />
+                    <input
+                      type="radio"
+                      name="reply_length"
+                      value={id}
+                      defaultChecked={bot.reply_length === id}
+                      className="peer sr-only"
+                    />
+                    <span className="flex items-center justify-between gap-2 text-sm font-medium">
                       {r.label}
+                      <span className="grid size-5 place-items-center rounded-full border border-zinc-600 text-onlime transition group-has-[:checked]:border-lime group-has-[:checked]:bg-lime">
+                        <Icon name="check" className="size-3 opacity-0 transition group-has-[:checked]:opacity-100" />
+                      </span>
                     </span>
-                    <span className="pl-5 text-xs text-muted">{r.hint}</span>
+                    <span className="text-xs text-muted">{r.hint}</span>
                   </label>
                 ))}
               </div>
@@ -183,27 +174,21 @@ export function BotForm({
           </Group>
         </div>
 
-        <div {...panel("model")} className="flex flex-col gap-10">
+        <div {...panel("model")} className="flex flex-col gap-12">
           <Group title="Modelo de IA" description="El cerebro del bot. Groq es gratis; los demás usan tu propia API key.">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">Proveedor</span>
-                <select
-                  name="provider"
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value as Provider)}
-                  className={field}
-                >
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Proveedor" htmlFor="provider">
+                <Select id="provider" name="provider" value={provider} onChange={(e) => setProvider(e.target.value as Provider)}>
                   {Object.entries(PROVIDERS).map(([id, p]) => (
                     <option key={id} value={id}>
                       {p.label}
                     </option>
                   ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">Modelo</span>
+                </Select>
+              </Field>
+              <Field label="Modelo" htmlFor="model">
                 <input
+                  id="model"
                   key={provider}
                   name="model"
                   list={`models-${provider}`}
@@ -215,46 +200,43 @@ export function BotForm({
                     <option key={m} value={m} />
                   ))}
                 </datalist>
-              </label>
+              </Field>
             </div>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">
-                API key{" "}
-                <span className="font-normal text-muted">
-                  {config.requiresKey ? "(requerida)" : "(opcional, usa la gratuita si la dejas vacía)"}
-                  {bot.has_api_key && " · ya tienes una guardada"}
-                </span>
-              </span>
-              <input name="api_key" type="password" autoComplete="off" placeholder="sk-..." className={`${field} font-mono`} />
-            </label>
+            <Field
+              label="API key"
+              hint={`${config.requiresKey ? "Requerida." : "Opcional: si la dejas vacía usa la gratuita."}${
+                bot.has_api_key ? " Ya tienes una guardada; escribe otra solo si quieres reemplazarla." : ""
+              }`}
+            >
+              <SecretField name="api_key" placeholder="sk-..." />
+            </Field>
             {bot.has_api_key && (
-              <label className="flex items-center gap-2 text-sm text-muted">
-                <input type="checkbox" name="clear_api_key" className="accent-lime" /> Borrar la API key guardada
+              <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-muted">
+                <input type="checkbox" name="clear_api_key" className="size-4 accent-lime" /> Borrar la API key guardada
               </label>
             )}
           </Group>
         </div>
 
-        <div {...panel("channel")} className="flex flex-col gap-10">
+        <div {...panel("channel")} className="flex flex-col gap-12">
           <Group title="Instagram" description="La cuenta cuyos DMs responderá este bot. Las cuentas se conectan en Mi cuenta.">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Cuenta</span>
-              <select name="ig_account_id" defaultValue={bot.ig_account_id ?? ""} className={field}>
+            <Field label="Cuenta" htmlFor="ig_account_id">
+              <Select id="ig_account_id" name="ig_account_id" defaultValue={bot.ig_account_id ?? ""}>
                 <option value="">Sin cuenta</option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     @{a.username}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="flex cursor-pointer items-center justify-between gap-4 border-y border-line py-4">
-              <span className="flex flex-col">
+              </Select>
+            </Field>
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-panel p-4 ring-1 ring-line transition hover:ring-zinc-600">
+              <span className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium">Responder DMs automáticamente</span>
                 <span className="text-sm text-muted">Apágalo cuando quieras responder tú.</span>
               </span>
               <input type="checkbox" name="active" defaultChecked={bot.active} className="peer sr-only" />
-              <span className="relative h-6 w-11 shrink-0 rounded-full bg-zinc-700 transition after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:transition peer-checked:bg-lime peer-checked:after:translate-x-5 peer-checked:after:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-limetext/40" />
+              <span className="relative h-7 w-12 shrink-0 rounded-full bg-zinc-700 transition after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-lime peer-checked:after:translate-x-5 peer-checked:after:bg-onlime peer-focus-visible:ring-4 peer-focus-visible:ring-limetext/25" />
             </label>
           </Group>
 
@@ -263,21 +245,23 @@ export function BotForm({
               type="button"
               onClick={remove}
               disabled={deleting}
-              className="w-fit rounded-lg border border-red-900 px-4 py-2 text-sm font-medium text-red-400 transition hover:bg-red-950/60 disabled:opacity-60"
+              className="inline-flex w-fit items-center gap-2 rounded-xl border border-red-900 px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-950/60 disabled:opacity-60"
             >
               {deleting ? (
-                <span className="inline-flex items-center gap-2">
+                <>
                   <Spinner /> Eliminando…
-                </span>
+                </>
               ) : (
-                "Eliminar bot"
+                <>
+                  <Icon name="trash" className="size-4" /> Eliminar bot
+                </>
               )}
             </button>
           </Group>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
-          <button disabled={pending} className={btnPrimary}>
+        <div className="flex flex-wrap items-center gap-4">
+          <button disabled={pending} className={`${btnPrimary} min-w-40`}>
             {pending ? (
               <>
                 <Spinner /> Guardando…
@@ -300,11 +284,35 @@ export function BotForm({
   );
 }
 
+function Field({
+  label,
+  htmlFor,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-0.5">
+        <label htmlFor={htmlFor} className="text-sm font-medium">
+          {label}
+        </label>
+        {hint && <span className="text-[13px] leading-relaxed text-muted">{hint}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 function Group({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-xl font-semibold">{title}</h2>
         <p className="text-sm text-muted">{description}</p>
       </div>
       {children}

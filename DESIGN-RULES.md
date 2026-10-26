@@ -1,9 +1,9 @@
 # Reglas de diseño del panel
 
 Salen de una auditoría con `design-taste-frontend` (pantallas de app: `references/app-screens.md`) y se
-aplican con `impeccable`. **Paleta y tipografía de VolteOS**: azul noche como base (`ink/panel/raised/line`), acento
-volt `#c8f03a`, Inter para el texto y Barlow Semi Condensed para títulos y cifras. Tema oscuro por defecto y claro
-con los tonos propios de VolteOS (`#edf0f4`, `#0b1524`, `#dde3eb`).
+aplican con `impeccable`. **Paleta y tipografía de VolteOS**: acento volt `#c8f03a`, Inter para el texto y Barlow Semi
+Condensed para títulos y cifras. Tema oscuro en negro neutro (`#0a0a0a`, `#121212`, `#1a1a1a`) por defecto; el
+claro usa los tonos de VolteOS (`#edf0f4`, `#0b1524`, `#dde3eb`).
 
 ## Lo que se detectó como genérico (y por qué)
 

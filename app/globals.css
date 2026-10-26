@@ -1,31 +1,21 @@
 @import "tailwindcss";
 
 /*
- * Palette and type taken from VolteOS: night blue as the base, "volt" yellow-green as the accent, Inter for text and
- * Barlow Semi Condensed for titles and figures. The dark theme is the default; the light one is VolteOS's own.
+ * Type and accent from VolteOS: Inter for text, Barlow Semi Condensed for titles and figures, "volt" yellow-green as the
+ * accent. The dark theme is neutral black and is the default; the light one uses VolteOS tones.
  */
 @theme {
-  --color-ink: #08101f;
-  --color-panel: #0d1a2f;
-  --color-raised: #14253f;
-  --color-line: #1f3354;
-  --color-muted: #8696ae;
+  --color-ink: #0a0a0a;
+  --color-panel: #121212;
+  --color-raised: #1a1a1a;
+  --color-line: #262626;
+  --color-muted: #8f8f8f;
   --color-lime: #c8f03a;
   --color-lime-dim: #b2d82e;
   /* text on top of a lime fill */
-  --color-onlime: #0b1524;
+  --color-onlime: #0a0a0a;
   /* lime used as text or a thin line: the same colour here, a darker green on light surfaces */
   --color-limetext: #c8f03a;
-  /* blue-tinted greys in place of Tailwind's neutral zinc, so every tone belongs to the same family */
-  --color-white: #f3f6fb;
-  --color-zinc-100: #eef2f8;
-  --color-zinc-200: #dbe3ef;
-  --color-zinc-300: #c1ccdc;
-  --color-zinc-400: #9aa9bf;
-  --color-zinc-500: #75849c;
-  --color-zinc-600: #4a5a74;
-  --color-zinc-700: #334560;
-  --color-zinc-800: #223552;
 }
 
 @theme inline {
@@ -40,7 +30,7 @@
 
 body {
   background: var(--color-ink);
-  color: var(--color-white);
+  color: #f2f2f2;
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -103,6 +93,17 @@ h3 {
     --color-red-950: #fee2e2;
     --color-sky-400: #1e4a8a;
   }
+}
+
+/* Instagram's own gradient, used only where the panel talks about Instagram. */
+.ig-bg {
+  background: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
+}
+.ig-text {
+  background: linear-gradient(45deg, #fa7e1e, #d62976 55%, #962fbf);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Indeterminate upload bar. */

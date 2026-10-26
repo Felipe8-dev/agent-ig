@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Icon } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
-import { InstagramIcon, Tag, btnPrimary, btnSecondary } from "@/components/ui";
+import { InstagramIcon, Tag, btnSecondary } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { deleteTag, disconnectInstagram, signOut } from "../actions";
 import { IgAvatar } from "../ig-avatar";
@@ -32,9 +32,9 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-8 lg:px-8 lg:py-10">
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-raised text-xl font-semibold uppercase text-limetext ring-1 ring-line">
+        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised font-display text-2xl font-semibold uppercase text-limetext ring-1 ring-line">
           {email.slice(0, 1)}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -54,8 +54,8 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
       {status && (
         <p
           role="status"
-          className={`flex items-start gap-3 rounded-lg px-4 py-3 text-sm ${
-            status.ok ? "bg-lime/10 text-limetext" : "bg-red-950/40 text-red-300"
+          className={`flex items-start gap-3 rounded-xl px-4 py-3 text-sm ${
+            status.ok ? "bg-lime/15 text-limetext" : "bg-red-950/40 text-red-300"
           }`}
         >
           <Icon name={status.ok ? "check" : "alert"} className="mt-0.5" />
@@ -63,112 +63,149 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
         </p>
       )}
 
-      <Section title="Apariencia" description="Cómo se ve el panel en este navegador. Sistema sigue el modo de tu dispositivo.">
-        <ThemeSwitch />
-      </Section>
+      {/* Instagram: its own gradient frame, so the connection that matters most reads at a glance. */}
+      <section className="ig-bg rounded-3xl p-[1.5px]">
+        <div className="flex flex-col gap-6 rounded-[calc(1.5rem-1.5px)] bg-panel p-6 sm:p-7">
+          <div className="flex items-start gap-4">
+            <span className="ig-bg grid size-12 shrink-0 place-items-center rounded-2xl text-[#fff] shadow-lg shadow-black/20">
+              <InstagramIcon className="size-6" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <h2 className="text-xl font-semibold">Instagram</h2>
+              <p className="text-sm text-muted">
+                Las cuentas cuyos mensajes pueden responder tus bots. Solo se administran aquí.
+              </p>
+            </div>
+          </div>
 
-      <Section
-        title="Instagram"
-        description="Las cuentas cuyos mensajes pueden responder tus bots. Solo se administran aquí."
-      >
-        {accounts?.length ? (
-          <ul className="flex flex-col">
-            {accounts.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 border-b border-line/60 py-3 first:pt-0">
-                <IgAvatar userId={user.id} accountId={a.id} username={a.username} />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <a
-                    href={`https://instagram.com/${a.username}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1.5 truncate font-medium hover:text-limetext"
-                  >
-                    @{a.username} <Icon name="external" className="size-3.5 text-muted" />
-                  </a>
-                  {a.needs_reconnect ? (
-                    <a href="/api/instagram/connect" className="flex items-center gap-1.5 text-xs text-red-400 hover:underline">
-                      <span className="size-1.5 rounded-full bg-red-400" /> Desconectada · reconectar
-                    </a>
-                  ) : (
-                    <span className="flex items-center gap-1.5 text-xs text-muted">
-                      <span className="size-1.5 rounded-full bg-lime" /> Conectada el{" "}
-                      {new Date(a.created_at).toLocaleDateString("es")}
+          {accounts?.length ? (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {accounts.map((a) => (
+                <li key={a.id} className="flex items-center gap-3.5 rounded-2xl bg-raised p-3.5">
+                  <span className="ig-bg shrink-0 rounded-full p-[2.5px]">
+                    <span className="block rounded-full bg-raised p-0.5">
+                      <IgAvatar userId={user.id} accountId={a.id} username={a.username} size="size-12" />
                     </span>
-                  )}
-                </div>
-                <form action={disconnectInstagram.bind(null, a.id)}>
-                  <SubmitButton className="text-sm text-muted transition hover:text-red-400">Desconectar</SubmitButton>
-                </form>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">
-            No tienes cuentas conectadas. Necesitas una cuenta de Instagram de tipo <span className="text-white">Empresa</span>{" "}
-            para que el bot pueda responder tus DMs.
-          </p>
-        )}
-        <a href="/api/instagram/connect" className={`${accounts?.length ? btnSecondary : btnPrimary} w-fit`}>
-          <InstagramIcon className="size-4" /> {accounts?.length ? "Conectar otra cuenta" : "Conectar Instagram"}
-        </a>
-      </Section>
-
-      <Section
-        title={hasPassword ? "Cambiar contraseña" : "Crea tu contraseña"}
-        description={
-          hasPassword
-            ? "Usa al menos 8 caracteres."
-            : `La próxima vez entrarás con ${email} y esta contraseña, sin esperar ningún correo.`
-        }
-      >
-        <PasswordForm />
-      </Section>
-
-      <Section
-        title="Etiquetas"
-        description="Se crean desde cada conversación. Al borrar una, se quita de todos los chats."
-      >
-        {tags?.length ? (
-          <ul className="flex flex-wrap gap-2">
-            {tags.map((t) => (
-              <li key={t.id}>
-                <Tag name={t.name}>
-                  <span className="tabular-nums text-muted">
-                    {(t.conversation_tags as unknown as { count: number }[])[0]?.count ?? 0}
                   </span>
-                  <form action={deleteTag.bind(null, t.id)} className="contents">
-                    <SubmitButton className="text-muted transition hover:text-white" aria-label={`Borrar ${t.name}`}>
-                      <Icon name="x" className="size-3.5" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <a
+                      href={`https://instagram.com/${a.username}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-1.5 truncate font-semibold hover:underline"
+                    >
+                      @{a.username} <Icon name="external" className="size-3.5 text-muted" />
+                    </a>
+                    {a.needs_reconnect ? (
+                      <a href="/api/instagram/connect" className="flex items-center gap-1.5 text-xs text-red-400 hover:underline">
+                        <span className="size-1.5 rounded-full bg-red-400" /> Desconectada · reconectar
+                      </a>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-xs text-muted">
+                        <span className="size-1.5 rounded-full bg-lime" /> Conectada el{" "}
+                        {new Date(a.created_at).toLocaleDateString("es")}
+                      </span>
+                    )}
+                  </div>
+                  <form action={disconnectInstagram.bind(null, a.id)}>
+                    <SubmitButton className="rounded-lg px-2.5 py-1.5 text-xs text-muted transition hover:bg-panel hover:text-red-400">
+                      Desconectar
                     </SubmitButton>
                   </form>
-                </Tag>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">Aún no tienes etiquetas.</p>
-        )}
-      </Section>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">
+              No tienes cuentas conectadas. Necesitas una cuenta de Instagram de tipo{" "}
+              <span className="text-white">Empresa</span> para que el bot pueda responder tus DMs.
+            </p>
+          )}
 
-      <Section title="Tus datos" description="">
-        <p className="text-sm text-muted">
-          Para borrar tu cuenta y todos tus datos, sigue los pasos en{" "}
-          <Link href="/eliminar-datos" className="text-limetext hover:underline">
-            Eliminar datos
+          <a
+            href="/api/instagram/connect"
+            className="ig-bg inline-flex w-fit items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-[#fff] shadow-lg shadow-black/20 transition hover:brightness-110"
+          >
+            <InstagramIcon className="size-4" /> {accounts?.length ? "Conectar otra cuenta" : "Conectar Instagram"}
+          </a>
+        </div>
+      </section>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <Card icon="sun" title="Apariencia" description="Cómo se ve el panel en este navegador. Sistema sigue el modo de tu dispositivo.">
+          <ThemeSwitch />
+        </Card>
+
+        <Card
+          icon="lock"
+          title={hasPassword ? "Cambiar contraseña" : "Crea tu contraseña"}
+          description={
+            hasPassword
+              ? "Usa al menos 8 caracteres."
+              : `La próxima vez entrarás con ${email} y esta contraseña, sin esperar ningún correo.`
+          }
+        >
+          <PasswordForm />
+        </Card>
+
+        <Card icon="tag" title="Etiquetas" description="Se crean desde cada conversación. Al borrar una, se quita de todos los chats.">
+          {tags?.length ? (
+            <ul className="flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <li key={t.id}>
+                  <Tag name={t.name}>
+                    <span className="tabular-nums text-muted">
+                      {(t.conversation_tags as unknown as { count: number }[])[0]?.count ?? 0}
+                    </span>
+                    <form action={deleteTag.bind(null, t.id)} className="contents">
+                      <SubmitButton className="text-muted transition hover:text-white" aria-label={`Borrar ${t.name}`}>
+                        <Icon name="x" className="size-3.5" />
+                      </SubmitButton>
+                    </form>
+                  </Tag>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">Aún no tienes etiquetas.</p>
+          )}
+        </Card>
+
+        <Card icon="shield" title="Tus datos" description="Para borrar tu cuenta y todos tus datos, sigue los pasos en la página de eliminación.">
+          <Link
+            href="/eliminar-datos"
+            className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-limetext hover:underline"
+          >
+            Eliminar mis datos <Icon name="arrowRight" className="size-3.5" />
           </Link>
-          .
-        </p>
-      </Section>
+        </Card>
+      </div>
     </main>
   );
 }
 
-function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+// One category, one surface: a tone step from the page, no borders and no inner dividers.
+function Card({
+  icon,
+  title,
+  description,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-4 border-t border-line pt-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-semibold">{title}</h2>
-        {description && <p className="text-sm text-muted">{description}</p>}
+    <section className="flex flex-col gap-5 rounded-2xl bg-panel p-6">
+      <div className="flex items-start gap-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-raised text-limetext">
+          <Icon name={icon} className="size-5" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <p className="text-sm leading-relaxed text-muted">{description}</p>
+        </div>
       </div>
       {children}
     </section>

@@ -2,11 +2,13 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
+import { Spinner } from "@/components/spinner";
 import { deleteDocument, uploadDocument } from "../../actions";
 
 type Doc = { id: string; filename: string; created_at: string };
 
 const ACCEPT = ".pdf,.txt,.md,.csv";
+const FORMATS = ["PDF", "TXT", "MD", "CSV"];
 // Keep in sync with MAX_UPLOAD_BYTES in actions.ts (the server action body limit).
 const MAX_BYTES = 4 * 1024 * 1024 - 32 * 1024;
 
@@ -56,7 +58,7 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -68,8 +70,10 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
           setDragging(false);
           upload(e.dataTransfer.files[0]);
         }}
-        className={`relative flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-8 text-center transition ${
-          dragging ? "border-limetext bg-lime/5" : "border-zinc-700 bg-panel hover:border-zinc-500"
+        className={`group relative flex flex-col items-center gap-4 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
+          dragging
+            ? "border-limetext bg-lime/10"
+            : "border-zinc-700 bg-panel hover:border-limetext/70 hover:bg-raised/60"
         }`}
       >
         <input
@@ -81,22 +85,36 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
           aria-label="Subir documento"
           className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-progress"
         />
-        <Icon name="upload" className={`size-6 ${dragging ? "text-limetext" : "text-muted"}`} />
+        <span
+          className={`grid size-14 place-items-center rounded-2xl transition ${
+            dragging ? "bg-lime text-onlime" : "bg-raised text-limetext group-hover:scale-105"
+          }`}
+        >
+          {uploading ? <Spinner className="size-6" /> : <Icon name="upload" className="size-6" />}
+        </span>
+
         {uploading ? (
-          <div className="flex w-full max-w-xs flex-col items-center gap-2" role="status">
+          <div className="flex w-full max-w-xs flex-col items-center gap-2.5" role="status">
             <p className="max-w-full truncate text-sm font-medium">Leyendo “{uploading}”…</p>
-            <span className="h-1 w-full overflow-hidden rounded-full bg-raised">
+            <span className="h-1.5 w-full overflow-hidden rounded-full bg-raised">
               <span className="block h-full w-1/3 animate-[slide_1.1s_ease-in-out_infinite] rounded-full bg-lime" />
             </span>
             <p className="text-xs text-muted">Extrayendo el texto para que el bot pueda usarlo.</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-1">
-            <p className="text-sm">
-              <span className="font-medium text-limetext">Elige un archivo</span>
-              <span className="text-zinc-300"> o arrástralo aquí</span>
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-[15px]">
+              <span className="font-semibold text-limetext">Elige un archivo</span>
+              <span className="text-zinc-300"> o arrástralo hasta aquí</span>
             </p>
-            <p className="text-xs text-muted">Catálogos, preguntas frecuentes o políticas · PDF, TXT, MD o CSV · máx. 4 MB</p>
+            <p className="text-xs text-muted">Catálogos, preguntas frecuentes o políticas · máximo 4 MB</p>
+            <ul className="mt-1 flex gap-1.5" aria-label="Formatos admitidos">
+              {FORMATS.map((f) => (
+                <li key={f} className="rounded-md bg-raised px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+                  {f}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>
@@ -112,20 +130,20 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
       )}
 
       {documents.length > 0 && (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col gap-2">
           {documents.map((d) => (
             <li
               key={d.id}
-              className={`flex items-center gap-3 border-b border-line/60 py-3 transition first:border-t ${
+              className={`flex items-center gap-3.5 rounded-xl bg-panel px-4 py-3 ring-1 ring-line transition hover:ring-zinc-600 ${
                 removing === d.id ? "opacity-40" : ""
               }`}
             >
-              <Icon name="file" className="size-5 text-muted" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-[10px] font-bold tracking-wide text-limetext">
+                {ext(d.filename).slice(0, 4)}
+              </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">{d.filename}</span>
-                <span className="text-xs text-muted">
-                  {ext(d.filename)} · agregado el {day(d.created_at)}
-                </span>
+                <span className="text-xs text-muted">Agregado el {day(d.created_at)}</span>
               </span>
               <button
                 type="button"
@@ -133,9 +151,9 @@ export function DocumentsPanel({ botId, documents }: { botId: string; documents:
                 disabled={removing === d.id}
                 aria-label={`Quitar ${d.filename}`}
                 title="Quitar documento"
-                className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-red-400 disabled:cursor-progress"
+                className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-red-400 disabled:cursor-progress"
               >
-                <Icon name="trash" className="size-4" />
+                {removing === d.id ? <Spinner className="size-4" /> : <Icon name="trash" className="size-4" />}
               </button>
             </li>
           ))}

@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { Icon } from "./icons";
 
 export const field =
-  "w-full rounded-lg border border-line bg-panel px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none transition focus:border-limetext/70 focus:ring-2 focus:ring-limetext/20";
+  "w-full rounded-xl border border-line bg-panel px-4 py-3 text-sm text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.03)] placeholder:text-zinc-500 outline-none transition hover:border-zinc-600 focus:border-limetext focus:ring-4 focus:ring-limetext/15";
 
 export const btnPrimary =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-lime px-4 py-2.5 text-sm font-semibold text-onlime transition hover:bg-lime-dim disabled:cursor-not-allowed disabled:opacity-60";
@@ -76,5 +77,20 @@ export function Tag({ name, children }: { name: string; children?: React.ReactNo
       {name}
       {children}
     </span>
+  );
+}
+
+// A dropdown that looks like the other fields: native behaviour (keyboard, mobile pickers), custom chevron.
+export function Select({ className = "", children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className="relative">
+      <select
+        {...props}
+        className={`${field} cursor-pointer appearance-none pr-11 [&>option]:bg-panel [&>option]:text-white ${className}`}
+      >
+        {children}
+      </select>
+      <Icon name="chevron" className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
+    </div>
   );
 }

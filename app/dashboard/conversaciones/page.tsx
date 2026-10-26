@@ -155,7 +155,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
   ];
 
   return (
-    <InboxShell className="flex min-h-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen">
+    <InboxShell className="flex min-h-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen lg:flex-none lg:overflow-hidden">
       <AutoRefresh />
       <FilterBar
         groups={groups}
@@ -168,7 +168,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
       />
       <div className="flex min-h-0 flex-1">
       <section
-        className={`${filters.c ? "hidden lg:flex" : "flex"} w-full flex-col border-r border-line lg:w-[400px] lg:shrink-0`}
+        className={`${filters.c ? "hidden lg:flex" : "flex"} min-h-0 w-full flex-col border-r border-line lg:w-[400px] lg:shrink-0`}
       >
         <div className="flex flex-col gap-3 border-b border-line p-4">
           <h1 className="text-2xl font-semibold">Conversaciones</h1>
@@ -188,7 +188,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
           </form>
         </div>
 
-        <ListBusy className="min-h-0 flex-1 overflow-y-auto">
+        <ListBusy className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {conversations?.length ? (
             <ul className="flex flex-col">
               {conversations.map((c) => {

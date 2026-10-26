@@ -97,7 +97,7 @@ export async function ConversationDetail({
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <details className="group border-b border-line xl:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm text-limetext">
               <span>Ver ficha del cliente</span>
@@ -107,7 +107,7 @@ export async function ConversationDetail({
           </details>
 
           {/* column-reverse keeps the newest message in view without client-side scrolling */}
-          <div className="flex flex-1 flex-col-reverse overflow-y-auto px-4 py-5">
+          <div className="flex flex-1 flex-col-reverse min-h-0 overflow-y-auto overscroll-contain px-4 py-5">
             <ol className="flex flex-col gap-2">
               {messages?.map((m, i) => {
                 const newDay = i === 0 || dayKey(messages[i - 1].created_at) !== dayKey(m.created_at);
@@ -141,7 +141,7 @@ export async function ConversationDetail({
           <ReplyBox conversationId={c.id} deadline={deadline} paused={paused} />
         </div>
 
-        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l border-line p-5 xl:block">{profile}</aside>
+        <aside className="hidden w-80 shrink-0 overflow-y-auto overscroll-contain border-l border-line p-5 xl:block">{profile}</aside>
       </div>
     </div>
   );

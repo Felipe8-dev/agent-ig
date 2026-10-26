@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/icons";
+
 export const EXAMPLES = {
   context: `Somos Dulce Hogar, pastelería artesanal en Medellín (barrio Laureles, Cra 76 #33-10).
 Horario: lunes a sábado 9:00–19:00, domingos 10:00–14:00.
@@ -27,12 +29,13 @@ Preguntas frecuentes:
 export function Example({ text, onUse }: { text: string; onUse: () => void }) {
   return (
     <details className="group text-sm">
-      <summary className="w-fit cursor-pointer select-none text-limetext/80 hover:text-limetext">
+      <summary className="inline-flex w-fit cursor-pointer select-none list-none items-center gap-1.5 rounded-lg bg-raised px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:text-white [&::-webkit-details-marker]:hidden">
+        <Icon name="spark" className="size-3.5 text-limetext" />
         <span className="group-open:hidden">Ver ejemplo</span>
         <span className="hidden group-open:inline">Ocultar ejemplo</span>
       </summary>
-      <div className="mt-2 rounded-lg border border-line bg-panel p-3.5">
-        <pre className="whitespace-pre-wrap font-sans leading-relaxed text-zinc-300">{text}</pre>
+      <div className="mt-2.5 rounded-xl bg-panel p-4 ring-1 ring-line">
+        <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-zinc-300">{text}</pre>
         <button type="button" onClick={onUse} className="mt-3 text-xs font-semibold text-limetext hover:underline">
           Usar este ejemplo
         </button>
@@ -45,5 +48,7 @@ export function Example({ text, onUse }: { text: string; onUse: () => void }) {
 export function fill(el: HTMLInputElement | HTMLTextAreaElement | null, text: string, sep: string) {
   if (!el) return;
   el.value = el.value.trim() ? `${el.value.trim()}${sep}${text}` : text;
+  // Lets listeners such as the character counter know the value changed.
+  el.dispatchEvent(new Event("input", { bubbles: true }));
   el.focus();
 }
