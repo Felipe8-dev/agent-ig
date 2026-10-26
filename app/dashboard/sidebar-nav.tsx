@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { NavPending } from "@/components/nav-pending";
 
 const ITEMS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/dashboard", label: "Inicio", icon: "home" },
+  { href: "/dashboard", label: "Dashboard", icon: "home" },
   { href: "/dashboard/conversaciones", label: "Conversaciones", icon: "chat" },
   { href: "/dashboard/bots", label: "Mis bots", icon: "bot" },
   { href: "/dashboard/cuenta", label: "Mi cuenta", icon: "user" },

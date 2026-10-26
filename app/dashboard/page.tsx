@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { BotBars, RateRing, RhythmCard, SplitCard, TrendCard } from "@/components/charts";
+import { BotBars, RhythmCard, SplitCard, TrendCard } from "@/components/charts";
 import { Icon, type IconName } from "@/components/icons";
 import { NavPending } from "@/components/nav-pending";
-import { Avatar, btnPrimary } from "@/components/ui";
+import { btnPrimary } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { ACTIVITY_DAYS, buildActivity } from "@/lib/activity";
-import { customerName } from "@/lib/conversations";
-import { getTimeZone, formatRelative, startOfDay } from "@/lib/time";
+import { getTimeZone, startOfDay } from "@/lib/time";
 
 export default async function Dashboard() {
   const { supabase, user } = await requireUser();
@@ -19,7 +18,6 @@ export default async function Dashboard() {
     { count: pendingCount },
     { count: pausedCount },
     { count: totalCount },
-    { data: recent },
     { data: messageRows },
   ] =
     await Promise.all([
@@ -35,11 +33,6 @@ export default async function Dashboard() {
         .select("id", { count: "exact", head: true })
         .gt("paused_until", new Date().toISOString()),
       supabase.from("conversations").select("id", { count: "exact", head: true }),
-      supabase
-        .from("conversations")
-        .select("id, ig_sender_id, customer_name, customer_username, customer_pic, last_sender, last_message_preview, last_message_at")
-        .order("last_message_at", { ascending: false })
-        .limit(8),
       // Two months of messages, only the columns the charts need.
       supabase
         .from("messages")
@@ -72,7 +65,7 @@ export default async function Dashboard() {
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-8 lg:px-8 lg:py-10">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-3xl font-semibold">Inicio</h1>
+          <h1 className="text-3xl font-semibold">Dashboard</h1>
           <p className="text-muted">{finding}</p>
         </div>
         <Link
@@ -143,7 +136,6 @@ export default async function Dashboard() {
           unit="%"
           hint={total > 0 ? `de ${total.toLocaleString("es")} ${total === 1 ? "chat" : "chats"}` : "aún sin chats"}
           href="/dashboard/conversaciones"
-          ring={total > 0 ? ((total - pending) / total) * 100 : 0}
           span
         />
       </section>
@@ -156,51 +148,6 @@ export default async function Dashboard() {
       </div>
 
       {botRows.length > 0 && <BotBars rows={botRows} />}
-
-      <section className="flex flex-col">
-        <div className="flex items-baseline justify-between border-b border-line pb-3">
-          <h2 className="font-medium">Últimas conversaciones</h2>
-          {recent?.length ? (
-            <Link href="/dashboard/conversaciones" className="text-sm text-muted transition hover:text-white">
-              Ver todas
-            </Link>
-          ) : null}
-        </div>
-        {recent?.length ? (
-          <ul className="flex flex-col">
-            {recent.map((c) => {
-              const name = customerName(c);
-              const waiting = c.last_sender === "customer";
-              return (
-                <li key={c.id} className="border-b border-line/60">
-                  <Link
-                    href={`/dashboard/conversaciones?c=${c.id}`}
-                    className="-mx-3 flex items-center gap-3 rounded-lg px-3 py-3 transition hover:bg-raised/60"
-                  >
-                    <Avatar src={c.customer_pic} name={name} size="size-9" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className={`truncate text-sm ${waiting ? "font-semibold" : "font-medium"}`}>{name}</span>
-                      <span className="truncate text-sm text-muted">
-                        {c.last_sender === "bot" ? "Bot: " : c.last_sender === "owner" ? "Tú: " : ""}
-                        {c.last_message_preview}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 text-xs tabular-nums text-muted">
-                      {waiting && <span className="size-2 rounded-full bg-lime" role="img" aria-label="Sin responder" />}
-                      <NavPending to="/dashboard/conversaciones" />
-                      {formatRelative(c.last_message_at, tz)}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="py-10 text-sm text-muted">
-            Aún no hay conversaciones. Aparecerán aquí cuando tus clientes te escriban por Instagram.
-          </p>
-        )}
-      </section>
     </main>
   );
 }
@@ -213,7 +160,6 @@ function Figure({
   hint,
   href,
   accent,
-  ring,
   span,
 }: {
   label: string;
@@ -222,8 +168,6 @@ function Figure({
   hint: string;
   href: string;
   accent?: boolean;
-  /** A progress ring drawn beside the figure (0-100). */
-  ring?: number;
   /** Take the full width on a phone, where the strip is two columns. */
   span?: boolean;
 }) {
@@ -238,12 +182,11 @@ function Figure({
         {label}
         <NavPending to={href} />
       </span>
-      <span className="flex h-12 items-center gap-3">
+      <span className="flex h-12 items-center">
         <span className={`font-display text-5xl font-semibold leading-none tabular-nums ${accent ? "text-limetext" : ""}`}>
           {value.toLocaleString("es")}
           {unit && <span className="ml-0.5 text-3xl">{unit}</span>}
         </span>
-        {ring !== undefined && <RateRing rate={ring} hasData label={label} size={40} bare />}
       </span>
       <span className="truncate whitespace-nowrap text-xs text-muted">{hint}</span>
     </Link>
