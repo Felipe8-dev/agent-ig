@@ -313,12 +313,12 @@ export function TagsBoard({
       {/* New tag */}
       <Dialog open={modal?.type === "newTag"} title="Nueva etiqueta" onClose={close}>
         <form onSubmit={(e) => submit(e, (d) => createTag(undefined, d))} className="flex flex-col gap-4">
-          <Field label="Nombre">
-            <input name="name" required maxLength={30} autoFocus placeholder="Ej: cliente VIP" className={field} />
+          <Field label="Nombre" htmlFor="new-tag-name">
+            <input id="new-tag-name" name="name" required maxLength={30} autoFocus placeholder="Ej: cliente VIP" className={field} />
           </Field>
           {folders.length > 0 && (
-            <Field label="Carpeta">
-              <Dropdown name="folder_id" label="Carpeta" defaultValue={folderId ?? ""} options={folderOptions} />
+            <Field label="Carpeta" htmlFor="new-tag-folder">
+              <Dropdown id="new-tag-folder" name="folder_id" label="Carpeta" defaultValue={folderId ?? ""} options={folderOptions} />
             </Field>
           )}
           <Actions busy={busy} label="Crear etiqueta" error={error} onCancel={close} />
@@ -328,8 +328,8 @@ export function TagsBoard({
       {/* New folder */}
       <Dialog open={modal?.type === "newFolder"} title="Nueva carpeta" description="Agrupa etiquetas parecidas." onClose={close}>
         <form onSubmit={(e) => submit(e, (d) => createFolder(undefined, d))} className="flex flex-col gap-4">
-          <Field label="Nombre">
-            <input name="name" required maxLength={30} autoFocus placeholder="Ej: Ventas, Soporte" className={field} />
+          <Field label="Nombre" htmlFor="new-folder-name">
+            <input id="new-folder-name" name="name" required maxLength={30} autoFocus placeholder="Ej: Ventas, Soporte" className={field} />
           </Field>
           <Actions busy={busy} label="Crear carpeta" error={error} onCancel={close} />
         </form>
@@ -353,12 +353,12 @@ export function TagsBoard({
             }
             className="flex flex-col gap-4"
           >
-            <Field label="Nombre">
-              <input name="name" required maxLength={30} autoFocus defaultValue={modal.tag.name} className={field} />
+            <Field label="Nombre" htmlFor="edit-tag-name">
+              <input id="edit-tag-name" name="name" required maxLength={30} autoFocus defaultValue={modal.tag.name} className={field} />
             </Field>
             {folders.length > 0 && (
-              <Field label="Carpeta">
-                <Dropdown name="folder_id" label="Carpeta" defaultValue={modal.tag.folder_id ?? ""} options={folderOptions} />
+              <Field label="Carpeta" htmlFor="edit-tag-folder">
+                <Dropdown id="edit-tag-folder" name="folder_id" label="Carpeta" defaultValue={modal.tag.folder_id ?? ""} options={folderOptions} />
               </Field>
             )}
             <Actions busy={busy} label="Guardar cambios" error={error} onCancel={close} />
@@ -386,8 +386,8 @@ export function TagsBoard({
             }
             className="flex flex-col gap-4"
           >
-            <Field label="Carpeta">
-              <Dropdown name="folder_id" label="Carpeta" defaultValue={modal.current ?? ""} options={folderOptions} />
+            <Field label="Carpeta" htmlFor="move-tag-folder">
+              <Dropdown id="move-tag-folder" name="folder_id" label="Carpeta" defaultValue={modal.current ?? ""} options={folderOptions} />
             </Field>
             <Actions busy={busy} label="Guardar" error={error} onCancel={close} />
           </form>
@@ -398,8 +398,8 @@ export function TagsBoard({
       <Dialog open={modal?.type === "renameFolder"} title="Renombrar carpeta" onClose={close}>
         {modal?.type === "renameFolder" && (
           <form onSubmit={(e) => submit(e, (d) => renameFolder(modal.folder.id, String(d.get("name") ?? "")))} className="flex flex-col gap-4">
-            <Field label="Nombre">
-              <input name="name" required maxLength={30} autoFocus defaultValue={modal.folder.name} className={field} />
+            <Field label="Nombre" htmlFor="rename-folder-name">
+              <input id="rename-folder-name" name="name" required maxLength={30} autoFocus defaultValue={modal.folder.name} className={field} />
             </Field>
             <Actions busy={busy} label="Guardar" error={error} onCancel={close} />
           </form>
@@ -446,12 +446,16 @@ export function TagsBoard({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+// The label is tied to its control by id, never wrapped around it: a <label> around the folder list forwards every
+// click on an option to the list button, which reopens the list over the Save button.
+function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
-    <label className="flex flex-col gap-2">
-      <span className="text-sm font-medium">{label}</span>
+    <div className="flex flex-col gap-2">
+      <label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+      </label>
       {children}
-    </label>
+    </div>
   );
 }
 

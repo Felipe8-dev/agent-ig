@@ -161,7 +161,7 @@ export function DetailSkeleton() {
 export function skeletonFor(to: string) {
   const path = to.split("?")[0].replace(/\/$/, "");
   if (path === "/dashboard/conversaciones") return <InboxSkeleton />;
-  if (path === "/dashboard/bots") return <BotsSkeleton />;
+  if (path === "/dashboard/bots" || path === "/dashboard/contactos") return <BotsSkeleton />;
   if (path === "/dashboard/cuenta") return <AccountSkeleton />;
   if (path.startsWith("/dashboard/bot/")) return <BotEditorSkeleton />;
   return <GenericSkeleton />;

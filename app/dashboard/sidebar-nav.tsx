@@ -13,6 +13,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: "home" },
       { href: "/dashboard/conversaciones", label: "Conversaciones", icon: "chat" },
+      { href: "/dashboard/contactos", label: "Contactos", icon: "users" },
       { href: "/dashboard/bots", label: "Mis bots", icon: "bot" },
     ],
   },

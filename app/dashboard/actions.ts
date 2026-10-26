@@ -350,31 +350,6 @@ async function findTagByName(supabase: Awaited<ReturnType<typeof requireUser>>["
   return data?.id as string | undefined;
 }
 
-// From the contact sheet: reuse the tag when it already exists, create it when it is new, and put it on this chat.
-export async function addTag(conversationId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, user } = await ownedConversation(conversationId);
-  const parsed = tagName.safeParse(formData.get("name"));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const folderId = String(formData.get("folder_id") ?? "") || null;
-
-  let tagId = await findTagByName(supabase, parsed.data);
-  if (!tagId) {
-    const { data, error } = await supabase
-      .from("tags")
-      .insert({ user_id: user.id, name: parsed.data, ...(folderId ? { folder_id: folderId } : {}) })
-      .select("id")
-      .single();
-    if (schemaMissing(error)) return { error: FOLDERS_PENDING };
-    if (error) return { error: "No se pudo crear la etiqueta." };
-    tagId = data.id;
-  }
-  await supabase
-    .from("conversation_tags")
-    .upsert({ conversation_id: conversationId, tag_id: tagId }, { ignoreDuplicates: true });
-  revalidatePath("/dashboard", "layout");
-  return { ok: true };
-}
-
 // An existing tag onto a chat: no retyping, so the same tag can go on as many people as wanted.
 export async function applyTag(conversationId: string, tagId: string) {
   const { supabase } = await ownedConversation(conversationId);
