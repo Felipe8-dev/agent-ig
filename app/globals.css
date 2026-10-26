@@ -38,7 +38,7 @@ body {
   --color-raised: #eeeff1;
   --color-line: #dcdde1;
   --color-muted: #62646b;
-  --color-limetext: #3f6212;
+  --color-limetext: #5f9400;
   /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
   --color-white: #0a0a0a;
   --color-zinc-100: #18181b;
@@ -64,7 +64,7 @@ body {
   --color-raised: #eeeff1;
   --color-line: #dcdde1;
   --color-muted: #62646b;
-  --color-limetext: #3f6212;
+  --color-limetext: #5f9400;
   /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
   --color-white: #0a0a0a;
   --color-zinc-100: #18181b;
