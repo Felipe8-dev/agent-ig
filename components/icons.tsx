@@ -97,3 +97,21 @@ export function BotsIllustration({ className = "h-28 w-auto" }: { className?: st
     </svg>
   );
 }
+
+// A PDF drawn as a file: a page with its corner folded, lines of text and the red PDF label. It stands for a document
+// that can be downloaded.
+export function PdfIllustration({ className = "h-20 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 80" className={className} fill="none" aria-hidden>
+      <path d="M6 6a4 4 0 0 1 4-4h31l17 17v55a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4Z" fill="#f4f5f7" />
+      <path d="M41 2v13a4 4 0 0 0 4 4h13Z" fill="#d6d9df" />
+      <rect x="14" y="26" width="30" height="3" rx="1.5" fill="#c4c8d0" />
+      <rect x="14" y="33" width="36" height="3" rx="1.5" fill="#c4c8d0" />
+      <rect x="14" y="40" width="26" height="3" rx="1.5" fill="#c4c8d0" />
+      <rect x="2" y="48" width="42" height="20" rx="4" fill="#e5484d" />
+      <text x="23" y="62.5" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="12.5" fontWeight="700" fill="#ffffff">
+        PDF
+      </text>
+    </svg>
+  );
+}

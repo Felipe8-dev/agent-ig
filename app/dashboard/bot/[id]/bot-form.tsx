@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Dropdown } from "@/components/dropdown";
-import { Icon, type IconName } from "@/components/icons";
+import { Icon, PdfIllustration, type IconName } from "@/components/icons";
 import { LongField } from "@/components/long-field";
 import { SecretField } from "@/components/secret-field";
 import { Spinner } from "@/components/spinner";
@@ -319,18 +319,12 @@ export function BotForm({
             </Field>
 
             <Field label="Documentos" hint="Catálogos, listas de precios o políticas. El bot los lee y los usa como fuente al responder.">
+              <GuideCard />
               {creating ? (
                 <PendingDocuments docs={pendingDocs} onChange={(d) => onPendingChange?.(d)} />
               ) : (
                 <DocumentsPanel botId={bot.id} documents={documents} />
               )}
-              <a
-                href={GUIDE_URL}
-                download
-                className="inline-flex w-fit items-center gap-1.5 text-sm text-muted transition hover:text-limetext"
-              >
-                <Icon name="file" className="size-4" /> ¿Cómo debe ser el documento? Descarga la guía (PDF)
-              </a>
             </Field>
           </Group>
 
@@ -558,6 +552,32 @@ export function BotForm({
         </div>
       </form>
     </div>
+  );
+}
+
+// The guide as a file: a PDF drawn as a document; one click downloads it.
+function GuideCard() {
+  return (
+    <a
+      href={GUIDE_URL}
+      download="guia-para-preparar-tu-documento.pdf"
+      className="group flex items-center gap-5 rounded-2xl bg-raised p-4 pr-5 ring-1 ring-line transition hover:ring-limetext/60 focus-visible:ring-limetext"
+    >
+      <span className="shrink-0 transition group-hover:-translate-y-0.5">
+        <PdfIllustration className="h-24 w-auto drop-shadow-lg" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-lg font-semibold leading-snug">Guía para preparar tu documento</span>
+        <span className="text-[15px] leading-relaxed text-zinc-300">
+          Qué debe tener tu catálogo y cómo escribirlo, con un ejemplo y un texto para pedirle ayuda a Claude o ChatGPT.
+        </span>
+        <span className="text-sm text-muted">PDF · 7 páginas</span>
+      </span>
+      <span className="grid size-12 shrink-0 place-items-center rounded-full bg-lime text-onlime transition group-hover:scale-105" title="Descargar">
+        <Icon name="upload" className="size-5 rotate-180" />
+        <span className="sr-only">Descargar la guía en PDF</span>
+      </span>
+    </a>
   );
 }
 
