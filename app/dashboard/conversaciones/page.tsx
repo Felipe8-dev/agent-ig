@@ -152,32 +152,39 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
   ];
 
   return (
-    <main className="flex min-h-0 flex-1">
+    <main className="flex min-h-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen">
+      <FilterBar
+        groups={groups}
+        quick={{
+          label: "Sin responder",
+          href: hrefWith(filters, { estado: filters.estado === "pendiente" ? "" : "pendiente" }),
+          active: filters.estado === "pendiente",
+        }}
+        clearAllHref={hrefWith({ c: filters.c }, {})}
+      />
+      <div className="flex min-h-0 flex-1">
       <section
-        className={`${filters.c ? "hidden lg:flex" : "flex"} w-full flex-col border-r border-line lg:sticky lg:top-0 lg:h-screen lg:w-[400px] lg:shrink-0`}
+        className={`${filters.c ? "hidden lg:flex" : "flex"} w-full flex-col border-r border-line lg:w-[400px] lg:shrink-0`}
       >
         <div className="flex flex-col gap-3 border-b border-line p-4">
           <h1 className="text-xl font-semibold tracking-tight">Conversaciones</h1>
 
-          <div className="flex gap-2">
-            <form action="/dashboard/conversaciones" role="search" className="relative min-w-0 flex-1">
-              {(["t", "estado", "tag", "bot"] as const).map((k) =>
-                filters[k] ? <input key={k} type="hidden" name={k} value={filters[k]} /> : null,
-              )}
-              <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <input
-                name="q"
-                defaultValue={filters.q}
-                aria-label="Buscar conversaciones"
-                placeholder="Buscar por nombre, @usuario o mensaje"
-                className={`${field} py-2.5 pl-9`}
-              />
-            </form>
-            <FilterBar groups={groups} clearAllHref={hrefWith({ c: filters.c }, {})} />
-          </div>
+          <form action="/dashboard/conversaciones" role="search" className="relative">
+            {(["t", "estado", "tag", "bot"] as const).map((k) =>
+              filters[k] ? <input key={k} type="hidden" name={k} value={filters[k]} /> : null,
+            )}
+            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input
+              name="q"
+              defaultValue={filters.q}
+              aria-label="Buscar conversaciones"
+              placeholder="Buscar por nombre, @usuario o mensaje"
+              className={`${field} py-2 pl-9`}
+            />
+          </form>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {conversations?.length ? (
             <ul className="flex flex-col">
               {conversations.map((c) => {
@@ -248,7 +255,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
         </div>
       </section>
 
-      <section className={`${filters.c ? "flex" : "hidden lg:flex"} min-w-0 flex-1 flex-col`}>
+      <section className={`${filters.c ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
         {filters.c ? (
           <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
         ) : (
@@ -263,6 +270,7 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
           </div>
         )}
       </section>
+    </div>
     </main>
   );
 }

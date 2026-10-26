@@ -64,7 +64,7 @@ export async function ConversationDetail({
   const dayKey = (iso: string) => new Date(iso).toLocaleDateString("es", { timeZone: tz, dateStyle: "full" });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:h-screen">
+    <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <Link
           href={backHref}
