@@ -1,11 +1,13 @@
 "use client";
 
 import { useActionState, useRef, useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Dropdown } from "@/components/dropdown";
 import { Icon, type IconName } from "@/components/icons";
 import { LongField } from "@/components/long-field";
 import { SecretField } from "@/components/secret-field";
 import { Spinner } from "@/components/spinner";
-import { Select, btnPrimary, field } from "@/components/ui";
+import { btnPrimary, field } from "@/components/ui";
 import { PROVIDERS, type Provider } from "@/lib/providers";
 import { EXAMPLES, Example, fill } from "@/components/examples";
 import { REPLY_LENGTHS } from "@/lib/reply-length";
@@ -45,13 +47,14 @@ export function BotForm({
   const [tab, setTab] = useState("training");
   const [provider, setProvider] = useState<Provider>(bot.provider as Provider);
   const [deleting, startDelete] = useTransition();
+  const [confirming, setConfirming] = useState(false);
   const config = PROVIDERS[provider];
   const contextRef = useRef<HTMLTextAreaElement>(null);
   const toneRef = useRef<HTMLInputElement>(null);
   const rulesRef = useRef<HTMLTextAreaElement>(null);
 
+  // The action redirects to the bots list, where a toast confirms the deletion.
   function remove() {
-    if (!window.confirm(`¿Eliminar "${bot.name}", sus documentos y sus conversaciones? No se puede deshacer.`)) return;
     startDelete(() => deleteBot(bot.id));
   }
 
@@ -178,13 +181,18 @@ export function BotForm({
           <Group title="Modelo de IA" description="El cerebro del bot. Groq es gratis; los demás usan tu propia API key.">
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Proveedor" htmlFor="provider">
-                <Select id="provider" name="provider" value={provider} onChange={(e) => setProvider(e.target.value as Provider)}>
-                  {Object.entries(PROVIDERS).map(([id, p]) => (
-                    <option key={id} value={id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </Select>
+                <Dropdown
+                  id="provider"
+                  name="provider"
+                  label="Proveedor"
+                  value={provider}
+                  onChange={(v) => setProvider(v as Provider)}
+                  options={Object.entries(PROVIDERS).map(([id, p]) => ({
+                    value: id,
+                    label: p.label,
+                    hint: p.requiresKey ? "Usa tu propia API key" : "Gratis, sin API key",
+                  }))}
+                />
               </Field>
               <Field label="Modelo" htmlFor="model">
                 <input
@@ -221,14 +229,25 @@ export function BotForm({
         <div {...panel("channel")} className="flex flex-col gap-12">
           <Group title="Instagram" description="La cuenta cuyos DMs responderá este bot. Las cuentas se conectan en Mi cuenta.">
             <Field label="Cuenta" htmlFor="ig_account_id">
-              <Select id="ig_account_id" name="ig_account_id" defaultValue={bot.ig_account_id ?? ""}>
-                <option value="">Sin cuenta</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    @{a.username}
-                  </option>
-                ))}
-              </Select>
+              <Dropdown
+                id="ig_account_id"
+                name="ig_account_id"
+                label="Cuenta de Instagram"
+                defaultValue={bot.ig_account_id ?? ""}
+                options={[
+                  { value: "", label: "Sin cuenta", hint: "El bot no responderá hasta que elijas una" },
+                  ...accounts.map((a) => ({
+                    value: a.id,
+                    label: `@${a.username}`,
+                    hint: "Cuenta de Instagram conectada",
+                    leading: (
+                      <span className="ig-bg grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold uppercase text-[#fff]">
+                        {a.username.slice(0, 1)}
+                      </span>
+                    ),
+                  })),
+                ]}
+              />
             </Field>
             <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-panel p-4 ring-1 ring-line transition hover:ring-zinc-600">
               <span className="flex flex-col gap-0.5">
@@ -243,20 +262,25 @@ export function BotForm({
           <Group title="Eliminar bot" description="Borra el bot, sus documentos y sus conversaciones. No se puede deshacer.">
             <button
               type="button"
-              onClick={remove}
-              disabled={deleting}
-              className="inline-flex w-fit items-center gap-2 rounded-xl border border-red-900 px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-950/60 disabled:opacity-60"
+              onClick={() => setConfirming(true)}
+              className="inline-flex w-fit items-center gap-2 rounded-xl border border-red-900 px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-950/60"
             >
-              {deleting ? (
-                <>
-                  <Spinner /> Eliminando…
-                </>
-              ) : (
-                <>
-                  <Icon name="trash" className="size-4" /> Eliminar bot
-                </>
-              )}
+              <Icon name="trash" className="size-4" /> Eliminar bot
             </button>
+            <ConfirmDialog
+              open={confirming}
+              pending={deleting}
+              title="¿Eliminar este bot?"
+              description={
+                <>
+                  Se borrarán <strong className="font-medium text-white">{bot.name}</strong>, sus documentos y todas sus
+                  conversaciones. Esta acción no se puede deshacer.
+                </>
+              }
+              confirmLabel="Sí, eliminar bot"
+              onConfirm={remove}
+              onCancel={() => setConfirming(false)}
+            />
           </Group>
         </div>
 

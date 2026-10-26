@@ -154,19 +154,22 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
       : []),
   ];
 
+  const filterBar = (className: string) => (
+    <FilterBar
+      className={className}
+      groups={groups}
+      quick={{
+        label: "Sin responder",
+        href: hrefWith(filters, { estado: filters.estado === "pendiente" ? "" : "pendiente" }),
+        active: filters.estado === "pendiente",
+      }}
+      clearAllHref={hrefWith({ c: filters.c }, {})}
+    />
+  );
+
   return (
-    <InboxShell className="flex min-h-0 flex-1 flex-col lg:sticky lg:top-0 lg:h-screen lg:flex-none lg:overflow-hidden">
+    <InboxShell className="flex min-h-0 flex-1 lg:sticky lg:top-0 lg:h-screen lg:flex-none lg:overflow-hidden">
       <AutoRefresh />
-      <FilterBar
-        groups={groups}
-        quick={{
-          label: "Sin responder",
-          href: hrefWith(filters, { estado: filters.estado === "pendiente" ? "" : "pendiente" }),
-          active: filters.estado === "pendiente",
-        }}
-        clearAllHref={hrefWith({ c: filters.c }, {})}
-      />
-      <div className="flex min-h-0 flex-1">
       <section
         className={`${filters.c ? "hidden lg:flex" : "flex"} min-h-0 w-full flex-col border-r border-line lg:w-[400px] lg:shrink-0`}
       >
@@ -186,6 +189,9 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
               className={`${field} py-2 pl-9`}
             />
           </form>
+
+          {/* On a phone there is one column at a time, so the filters live with the list. */}
+          <div className="lg:hidden">{filterBar("")}</div>
         </div>
 
         <ListBusy className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -261,6 +267,8 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
       </section>
 
       <section className={`${filters.c ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
+        {/* On desktop the filters start where the list panel ends. */}
+        <div className="hidden lg:block">{filterBar("border-b border-line bg-ink px-4 py-2.5")}</div>
         {filters.c ? (
           <Suspense key={filters.c} fallback={<DetailSkeleton />}>
             <ConversationDetail id={filters.c} backHref={hrefWith(filters, { c: "" })} tz={tz} allTags={tags ?? []} />
@@ -277,7 +285,6 @@ export default async function InboxPage(props: PageProps<"/dashboard/conversacio
           </div>
         )}
       </section>
-    </div>
     </InboxShell>
   );
 }

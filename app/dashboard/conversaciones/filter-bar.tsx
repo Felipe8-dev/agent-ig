@@ -31,10 +31,12 @@ export function FilterBar({
   groups,
   quick,
   clearAllHref,
+  className = "",
 }: {
   groups: FilterGroup[];
   quick: QuickFilter;
   clearAllHref: string;
+  className?: string;
 }) {
   const router = useRouter();
   const { pending: isPending, run } = useInbox();
@@ -83,7 +85,7 @@ export function FilterBar({
       role="toolbar"
       aria-label="Filtrar conversaciones"
       aria-busy={isPending}
-      className="relative flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-ink px-4 py-2.5"
+      className={`relative flex shrink-0 flex-wrap items-center gap-2 ${className}`}
     >
       {groups.map((g) => {
         const picked = chosen(g);

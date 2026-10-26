@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { Avatar, Tag, btnPrimary, btnSecondary, field } from "@/components/ui";
@@ -6,6 +5,7 @@ import { PAUSE_FOREVER_YEAR, customerName, isPaused, replyDeadline } from "@/lib
 import { requireUser } from "@/lib/supabase/server";
 import { formatDateTime, formatTime } from "@/lib/time";
 import { addTag, pauseConversation, removeTag, resumeConversation } from "../actions";
+import { DetailFrame } from "./detail-frame";
 import { ReplyBox } from "./reply-box";
 
 type TagRef = { id: string; name: string };
@@ -66,84 +66,51 @@ export async function ConversationDetail({
   const lastCustomerAt = messages?.findLast((m) => m.role === "user")?.created_at;
   const deadline = replyDeadline(lastCustomerAt);
 
-  const dayKey =(iso: string) => new Date(iso).toLocaleDateString("es", { timeZone: tz, dateStyle: "full" });
+  const dayKey = (iso: string) => new Date(iso).toLocaleDateString("es", { timeZone: tz, dateStyle: "full" });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <Link
-          href={backHref}
-          className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-raised hover:text-white lg:hidden"
-          aria-label="Volver a la lista"
-        >
-          <Icon name="arrowLeft" className="size-[18px]" />
-        </Link>
-        <Avatar src={c.customer_pic} name={name} size="size-10" />
-        <div className="flex min-w-0 flex-1 flex-col">
+    <DetailFrame
+      backHref={backHref}
+      profile={profile}
+      header={
+        <>
+          <Avatar src={c.customer_pic} name={name} size="size-10" />
           <span className="truncate font-semibold">{name}</span>
-          <span className="truncate text-xs text-muted">
-            {c.customer_username ? `@${c.customer_username}` : "Usuario de Instagram"}
-            {botName && ` · ${botName}`}
-          </span>
-        </div>
-        <span
-          className={`hidden shrink-0 items-center gap-1.5 text-xs font-medium sm:inline-flex ${
-            paused ? "text-muted" : "text-limetext"
-          }`}
-        >
-          {paused ? <Icon name="pause" className="size-3.5" /> : <span className="size-1.5 rounded-full bg-lime" />}
-          {paused ? "Bot en pausa" : "Bot respondiendo"}
-        </span>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <details className="group border-b border-line xl:hidden">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm text-limetext">
-              <span>Ver ficha del cliente</span>
-              <Icon name="chevron" className="size-4 transition group-open:rotate-180" />
-            </summary>
-            <div className="px-4 pb-4">{profile}</div>
-          </details>
-
-          {/* column-reverse keeps the newest message in view without client-side scrolling */}
-          <div className="flex flex-1 flex-col-reverse min-h-0 overflow-y-auto overscroll-contain px-4 py-5">
-            <ol className="flex flex-col gap-2">
-              {messages?.map((m, i) => {
-                const newDay = i === 0 || dayKey(messages[i - 1].created_at) !== dayKey(m.created_at);
-                return (
-                  <li key={m.id} className="flex flex-col gap-2">
-                    {newDay && (
-                      <span className="my-2 self-center text-xs text-muted first-letter:uppercase">
-                        {dayKey(m.created_at)}
-                      </span>
-                    )}
-                    <div
-                      className={`flex max-w-[80%] flex-col gap-1 rounded-2xl px-3.5 py-2 text-sm ${
-                        m.role === "user"
-                          ? "self-start rounded-bl-md bg-raised text-zinc-100"
-                          : m.from_owner
-                            ? "self-end rounded-br-md border border-limetext/40 text-white"
-                            : "self-end rounded-br-md bg-lime text-onlime"
-                      }`}
-                    >
-                      <span className="whitespace-pre-wrap">{m.content}</span>
-                      <span className="text-[11px] opacity-70">
-                        {m.role === "assistant" && (m.from_owner ? "Tú · " : "Bot · ")}
-                        {formatTime(m.created_at, tz)}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-          <ReplyBox conversationId={c.id} deadline={deadline} paused={paused} />
-        </div>
-
-        <aside className="hidden w-80 shrink-0 overflow-y-auto overscroll-contain border-l border-line p-5 xl:block">{profile}</aside>
+        </>
+      }
+    >
+      {/* column-reverse keeps the newest message in view without client-side scrolling */}
+      <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-4 py-5">
+        <ol className="flex flex-col gap-2">
+          {messages?.map((m, i) => {
+            const newDay = i === 0 || dayKey(messages[i - 1].created_at) !== dayKey(m.created_at);
+            return (
+              <li key={m.id} className="flex flex-col gap-2">
+                {newDay && (
+                  <span className="my-2 self-center text-xs text-muted first-letter:uppercase">{dayKey(m.created_at)}</span>
+                )}
+                <div
+                  className={`flex max-w-[80%] flex-col gap-1 rounded-2xl px-3.5 py-2 text-sm ${
+                    m.role === "user"
+                      ? "self-start rounded-bl-md bg-raised text-zinc-100"
+                      : m.from_owner
+                        ? "self-end rounded-br-md border border-limetext/40 text-white"
+                        : "self-end rounded-br-md bg-lime text-onlime"
+                  }`}
+                >
+                  <span className="whitespace-pre-wrap">{m.content}</span>
+                  <span className="text-[11px] opacity-70">
+                    {m.role === "assistant" && (m.from_owner ? "Tú · " : "Bot · ")}
+                    {formatTime(m.created_at, tz)}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       </div>
-    </div>
+      <ReplyBox conversationId={c.id} deadline={deadline} paused={paused} />
+    </DetailFrame>
   );
 }
 

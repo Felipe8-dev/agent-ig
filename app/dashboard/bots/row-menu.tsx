@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
 import { Spinner } from "@/components/spinner";
 import { deleteBot } from "../actions";
@@ -11,6 +12,7 @@ import { deleteBot } from "../actions";
 export function RowMenu({ botId, name }: { botId: string; name: string }) {
   const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   const [deleting, startDelete] = useTransition();
+  const [confirming, setConfirming] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const open = at !== null;
 
@@ -42,7 +44,6 @@ export function RowMenu({ botId, name }: { botId: string; name: string }) {
   }
 
   function remove() {
-    if (!window.confirm(`¿Eliminar "${name}", sus documentos y sus conversaciones? No se puede deshacer.`)) return;
     startDelete(async () => {
       await deleteBot(botId);
     });
@@ -81,7 +82,7 @@ export function RowMenu({ botId, name }: { botId: string; name: string }) {
             role="menuitem"
             onClick={() => {
               setAt(null);
-              remove();
+              setConfirming(true);
             }}
             className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-red-400 transition hover:bg-red-950/40"
           >
@@ -89,6 +90,20 @@ export function RowMenu({ botId, name }: { botId: string; name: string }) {
           </button>
         </div>
       )}
+      <ConfirmDialog
+        open={confirming}
+        pending={deleting}
+        title="¿Eliminar este bot?"
+        description={
+          <>
+            Se borrarán <strong className="font-medium text-white">{name}</strong>, sus documentos y todas sus
+            conversaciones. Esta acción no se puede deshacer.
+          </>
+        }
+        confirmLabel="Sí, eliminar bot"
+        onConfirm={remove}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   );
 }

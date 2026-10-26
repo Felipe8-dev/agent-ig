@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BotsIllustration, Icon } from "@/components/icons";
+import { FlashToast } from "@/components/flash-toast";
 import { LinkSpinner } from "@/components/link-spinner";
 import { SubmitButton } from "@/components/submit-button";
 import { StatusPill, btnPrimary } from "@/components/ui";
@@ -49,6 +50,7 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
+      {sp.eliminado === "1" && <FlashToast message="El bot se eliminó por completo." />}
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-3xl font-semibold">Mis bots</h1>

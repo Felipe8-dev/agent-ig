@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
 import { InstagramIcon, Tag, btnSecondary } from "@/components/ui";
+import { Widget } from "@/components/widget";
 import { requireUser } from "@/lib/supabase/server";
 import { deleteTag, disconnectInstagram, signOut } from "../actions";
 import { IgAvatar } from "../ig-avatar";
@@ -31,8 +32,14 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
     supabase.from("tags").select("id, name, conversation_tags(count)").order("name"),
   ]);
 
+  const igSummary = accounts?.length
+    ? `${accounts.length} ${accounts.length === 1 ? "cuenta conectada" : "cuentas conectadas"} · ${accounts
+        .map((a) => `@${a.username}`)
+        .join(", ")}`
+    : "Sin cuentas conectadas";
+
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-center">
         <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised font-display text-2xl font-semibold uppercase text-limetext ring-1 ring-line">
           {email.slice(0, 1)}
@@ -63,23 +70,25 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
         </p>
       )}
 
-      {/* Instagram: its own gradient frame, so the connection that matters most reads at a glance. */}
-      <section className="ig-bg rounded-3xl p-[1.5px]">
-        <div className="flex flex-col gap-6 rounded-[calc(1.5rem-1.5px)] bg-panel p-6 sm:p-7">
-          <div className="flex items-start gap-4">
+      {/* A stack of widgets, one per category. Each shows what it holds; selecting it opens everything inside. */}
+      <div className="flex flex-col gap-4">
+        <Widget
+          rainbow
+          defaultOpen={Boolean(status) || !accounts?.length}
+          icon={
             <span className="ig-bg grid size-12 shrink-0 place-items-center rounded-2xl text-[#fff] shadow-lg shadow-black/20">
               <InstagramIcon className="size-6" />
             </span>
-            <div className="flex flex-col gap-1">
-              <h2 className="text-xl font-semibold">Instagram</h2>
-              <p className="text-sm text-muted">
-                Las cuentas cuyos mensajes pueden responder tus bots. Solo se administran aquí.
-              </p>
-            </div>
-          </div>
+          }
+          title="Instagram"
+          summary={igSummary}
+        >
+          <p className="text-sm text-muted">
+            Las cuentas cuyos mensajes pueden responder tus bots. Solo se administran aquí.
+          </p>
 
           {accounts?.length ? (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="flex flex-col gap-3">
               {accounts.map((a) => (
                 <li key={a.id} className="flex items-center gap-3.5 rounded-2xl bg-raised p-3.5">
                   <span className="ig-bg shrink-0 rounded-full p-[2.5px]">
@@ -128,27 +137,36 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
           >
             <InstagramIcon className="size-4" /> {accounts?.length ? "Conectar otra cuenta" : "Conectar Instagram"}
           </a>
-        </div>
-      </section>
+        </Widget>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card icon="sun" title="Apariencia" description="Cómo se ve el panel en este navegador. Sistema sigue el modo de tu dispositivo.">
-          <ThemeSwitch />
-        </Card>
-
-        <Card
-          icon="lock"
-          title={hasPassword ? "Cambiar contraseña" : "Crea tu contraseña"}
-          description={
-            hasPassword
-              ? "Usa al menos 8 caracteres."
-              : `La próxima vez entrarás con ${email} y esta contraseña, sin esperar ningún correo.`
-          }
+        <Widget
+          icon={<WidgetIcon name="sun" />}
+          title="Apariencia"
+          summary="Sistema, oscuro o claro"
         >
-          <PasswordForm />
-        </Card>
+          <p className="text-sm text-muted">Cómo se ve el panel en este navegador. Sistema sigue el modo de tu dispositivo.</p>
+          <ThemeSwitch />
+        </Widget>
 
-        <Card icon="tag" title="Etiquetas" description="Se crean desde cada conversación. Al borrar una, se quita de todos los chats.">
+        <Widget
+          icon={<WidgetIcon name="lock" />}
+          title="Contraseña"
+          summary={hasPassword ? "Contraseña activa" : "Aún no tienes contraseña"}
+        >
+          <p className="text-sm text-muted">
+            {hasPassword
+              ? "Usa al menos 8 caracteres."
+              : `La próxima vez entrarás con ${email} y esta contraseña, sin esperar ningún correo.`}
+          </p>
+          <PasswordForm />
+        </Widget>
+
+        <Widget
+          icon={<WidgetIcon name="tag" />}
+          title="Etiquetas"
+          summary={tags?.length ? `${tags.length} ${tags.length === 1 ? "etiqueta" : "etiquetas"}` : "Aún no tienes etiquetas"}
+        >
+          <p className="text-sm text-muted">Se crean desde cada conversación. Al borrar una, se quita de todos los chats.</p>
           {tags?.length ? (
             <ul className="flex flex-wrap gap-2">
               {tags.map((t) => (
@@ -167,47 +185,30 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">Aún no tienes etiquetas.</p>
+            <p className="text-sm text-muted">Cuando etiquetes una conversación, la etiqueta aparecerá aquí.</p>
           )}
-        </Card>
+        </Widget>
 
-        <Card icon="shield" title="Tus datos" description="Para borrar tu cuenta y todos tus datos, sigue los pasos en la página de eliminación.">
+        <Widget icon={<WidgetIcon name="shield" />} title="Tus datos" summary="Eliminar tu cuenta y tus datos">
+          <p className="text-sm text-muted">
+            Para borrar tu cuenta y todos tus datos, sigue los pasos en la página de eliminación.
+          </p>
           <Link
             href="/eliminar-datos"
             className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-limetext hover:underline"
           >
             Eliminar mis datos <Icon name="arrowRight" className="size-3.5" />
           </Link>
-        </Card>
+        </Widget>
       </div>
     </main>
   );
 }
 
-// One category, one surface: a tone step from the page, no borders and no inner dividers.
-function Card({
-  icon,
-  title,
-  description,
-  children,
-}: {
-  icon: IconName;
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
+function WidgetIcon({ name }: { name: IconName }) {
   return (
-    <section className="flex flex-col gap-5 rounded-2xl bg-panel p-6">
-      <div className="flex items-start gap-3.5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-raised text-limetext">
-          <Icon name={icon} className="size-5" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <p className="text-sm leading-relaxed text-muted">{description}</p>
-        </div>
-      </div>
-      {children}
-    </section>
+    <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-raised text-limetext">
+      <Icon name={name} className="size-5" />
+    </span>
   );
 }

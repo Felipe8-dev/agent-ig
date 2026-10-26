@@ -98,7 +98,7 @@ export async function deleteBot(botId: string) {
   if (docs?.length) await supabase.storage.from("documents").remove(docs.map((d) => d.storage_path));
   await supabase.from("bots").delete().eq("id", botId).eq("user_id", user.id);
   revalidatePath("/dashboard", "layout");
-  redirect("/dashboard/bots");
+  redirect("/dashboard/bots?eliminado=1");
 }
 
 async function extract(file: File) {
