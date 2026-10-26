@@ -63,17 +63,17 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
 
       {bots?.length ? (
         <div className="flex flex-col gap-4">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="text-xs text-muted">
-                <tr className="border-b border-line">
-                  <th className="py-3 pr-4 font-normal">Bot</th>
-                  <th className="px-4 py-3 font-normal">Instagram</th>
-                  <th className="px-4 py-3 font-normal">Estado</th>
-                  <th className="px-4 py-3 font-normal">Modelo</th>
-                  <th className="px-4 py-3 text-right font-normal">Conversaciones</th>
-                  <th className="px-4 py-3 font-normal">Última actividad</th>
-                  <th className="w-10 py-3 pl-4">
+              <thead className="text-xs text-zinc-300">
+                <tr className="border-b border-line bg-raised">
+                  <th className="px-4 py-3 font-medium">Bot</th>
+                  <th className="border-l border-line/60 px-4 py-3 font-medium">Instagram</th>
+                  <th className="border-l border-line/60 px-4 py-3 font-medium">Estado</th>
+                  <th className="border-l border-line/60 px-4 py-3 font-medium">Modelo</th>
+                  <th className="border-l border-line/60 px-4 py-3 text-right font-medium">Conversaciones</th>
+                  <th className="border-l border-line/60 px-4 py-3 font-medium">Última actividad</th>
+                  <th className="w-14 border-l border-line/60 px-3 py-3">
                     <span className="sr-only">Acciones</span>
                   </th>
                 </tr>
@@ -84,8 +84,8 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
                   const convs = (b.conversations as unknown as { count: number }[])[0]?.count ?? 0;
                   const last = (b.last as unknown as { last_message_at: string }[])[0]?.last_message_at;
                   return (
-                    <tr key={b.id} className="border-b border-line/60 transition hover:bg-raised/40">
-                      <td className="py-3 pr-4">
+                    <tr key={b.id} className="border-b border-line transition last:border-b-0 hover:bg-raised/50">
+                      <td className="px-4 py-3">
                         <Link href={`/dashboard/bot/${b.id}`} className="flex items-center gap-3 font-medium hover:text-limetext">
                           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-sm font-semibold uppercase text-limetext ring-1 ring-line">
                             {b.name.replace(/^@/, "").slice(0, 1)}
@@ -94,17 +94,17 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
                           <LinkSpinner reserve={false} />
                         </Link>
                       </td>
-                      <td className="px-4 py-3 text-muted">{account ? `@${account.username}` : "—"}</td>
-                      <td className="px-4 py-3">
+                      <td className="border-l border-line/60 px-4 py-3 text-muted">{account ? `@${account.username}` : "—"}</td>
+                      <td className="border-l border-line/60 px-4 py-3">
                         <StatusPill active={b.active} />
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="border-l border-line/60 px-4 py-3">
                         <span className="flex flex-col">
                           <span>{isProvider(b.provider) ? PROVIDERS[b.provider].label : b.provider}</span>
                           <span className="text-xs text-muted">{b.model}</span>
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
+                      <td className="border-l border-line/60 px-4 py-3 text-right tabular-nums">
                         {convs > 0 ? (
                           <Link href={`/dashboard/conversaciones?bot=${b.id}`} className="hover:text-limetext">
                             {convs}
@@ -113,8 +113,8 @@ export default async function BotsPage(props: PageProps<"/dashboard/bots">) {
                           <span className="text-muted">0</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-muted">{last ? formatRelative(last, tz) : "—"}</td>
-                      <td className="py-3 pl-4 text-right">
+                      <td className="border-l border-line/60 px-4 py-3 text-muted">{last ? formatRelative(last, tz) : "—"}</td>
+                      <td className="border-l border-line/60 px-3 py-3 text-right">
                         <RowMenu botId={b.id} name={b.name} />
                       </td>
                     </tr>
