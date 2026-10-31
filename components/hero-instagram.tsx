@@ -26,7 +26,7 @@ export function HeroInstagram() {
         viewBox="0 0 520 510"
         className="w-full overflow-visible font-sans"
         role="img"
-        aria-label="Animación: al icono de Instagram llegan tres mensajes de clientes y el contador de mensajes sin responder sube a tres. El bot contesta cada uno y el contador baja hasta quedar todo respondido."
+        aria-label="Animación: al icono de Instagram llegan tres mensajes de clientes y el contador de mensajes sin responder sube a tres. Un bot contesta cada uno y el contador baja hasta quedar todo respondido. A su lado, un pequeño robot representa a tu bot."
       >
         <defs>
           <linearGradient id="hi-ig" x1="0" y1="1" x2="1" y2="0">
@@ -50,6 +50,18 @@ export function HeroInstagram() {
           <circle cx="260" cy="250" r="38" />
         </g>
         <circle cx="303" cy="207" r="11" fill="#fff" />
+
+        {/* The bot working the account: blinks while idle, perks up with each reply. */}
+        <g className="hi-bot">
+          <path d="M412 322v-24" strokeWidth="7" strokeLinecap="round" className="stroke-ink" />
+          <circle cx="412" cy="292" r="10" className="fill-ink hi-antenna" />
+          <rect x="342" y="338" width="16" height="36" rx="8" className="fill-ink" />
+          <rect x="466" y="338" width="16" height="36" rx="8" className="fill-ink" />
+          <rect x="352" y="318" width="120" height="92" rx="28" className="fill-ink" />
+          <circle cx="388" cy="358" r="11" className="fill-lime hi-eye" />
+          <circle cx="436" cy="358" r="11" className="fill-lime hi-eye" />
+          <path d="M398 384q14 12 28 0" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-lime" />
+        </g>
 
         {/* Unread count */}
         <g fontSize="24" fontWeight="700" textAnchor="middle">

@@ -3,6 +3,8 @@ import { DemoButton } from "@/components/demo-button";
 import { HeroInstagram } from "@/components/hero-instagram";
 import { HeroScene } from "@/components/hero-scene";
 import { NavSurface } from "@/components/nav-surface";
+import { BotMascot, Businesses, CapabilityStrip, Features, PanelPreview, Problem, SoftCta, sectionTitle } from "@/components/landing-sections";
+import { TaglineReveal } from "@/components/tagline-reveal";
 import { Logo, btnPrimary, card } from "@/components/ui";
 
 const steps = [
@@ -18,15 +20,6 @@ const steps = [
     title: "Pruébalo y actívalo",
     body: "Chatea con tu bot antes de encenderlo. Cuando te guste, responde tus DMs solo.",
   },
-];
-
-const features = [
-  { title: "Responde al instante", body: "Tus clientes reciben respuesta en segundos, a cualquier hora, incluso fines de semana." },
-  { title: "Habla como tu marca", body: "Define el tono, el largo de las respuestas y las reglas que nunca debe romper." },
-  { title: "Aprende de tus documentos", body: "Sube catálogos, menús o políticas en PDF y el bot los usa para responder." },
-  { title: "No inventa", body: "Si no sabe algo, lo dice y avisa que una persona del equipo responderá." },
-  { title: "Elige tu IA", body: "Empieza con un modelo gratuito o usa tu propia API key de OpenAI, Claude o Gemini." },
-  { title: "Todo bajo control", body: "Revisa cada conversación y pausa el bot cuando quieras con un clic." },
 ];
 
 const faqs = [
@@ -45,6 +38,22 @@ const faqs = [
   {
     q: "¿Puedo apagarlo?",
     a: "Sí. Desde el panel lo pausas o lo reactivas cuando quieras, y puedes leer todas las conversaciones.",
+  },
+  {
+    q: "¿Puedo responder yo a un cliente?",
+    a: "Sí, desde el panel o desde Instagram. Si contestas tú desde Instagram, el bot se pausa en ese chat para no interrumpirte.",
+  },
+  {
+    q: "¿Entiende las notas de voz?",
+    a: "Sí. Transcribe el audio del cliente y responde a lo que preguntó.",
+  },
+  {
+    q: "¿Qué diferencia hay entre la prueba gratis y crear una cuenta?",
+    a: "La prueba es una cuenta temporal de 48 horas para conocer el panel y chatear con tu bot dentro de él, con una cuenta de Instagram de muestra. Con tu cuenta definitiva conectas tu propio Instagram y el bot responde tus DMs.",
+  },
+  {
+    q: "¿Usan mis mensajes para entrenar modelos de IA?",
+    a: "No. No vendemos datos, no los usamos para publicidad ni para entrenar modelos. Los detalles están en la Política de privacidad.",
   },
 ];
 
@@ -107,11 +116,12 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="como-funciona" className="scroll-mt-16 border-t border-line/60">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
-            <div className="flex max-w-2xl flex-col gap-3">
-              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">De cero a respondiendo DMs en tres pasos.</h2>
-            </div>
+        <CapabilityStrip />
+        <Problem />
+
+        <section id="como-funciona" className="scroll-mt-16 border-t border-line">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
+            <h2 className={`${sectionTitle} max-w-3xl`}>De cero a respondiendo DMs en tres pasos.</h2>
             <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
               <ol className="flex flex-col gap-8">
                 {steps.map((s, i) => (
@@ -131,40 +141,21 @@ export default function Home() {
                 <HeroScene />
               </div>
             </div>
-            <div className="flex flex-col items-start gap-4 rounded-2xl bg-lime p-6 text-ink sm:flex-row sm:items-center sm:justify-between sm:p-8">
-              <div className="flex flex-col gap-1">
-                <h3 className="text-xl font-semibold">Míralo funcionando en 2 minutos.</h3>
-                <p className="text-sm text-ink/70">
-                  Crea un bot de prueba y chatea con él. Solo confirmas tu correo, sin contraseña y sin conectar nada.
-                </p>
-              </div>
-              <DemoButton className="shrink-0 rounded-xl bg-ink px-6 py-3 text-base font-semibold text-limetext transition hover:bg-zinc-800 disabled:opacity-60" />
-            </div>
+            <SoftCta />
           </div>
         </section>
 
-        <section id="funciones" className="scroll-mt-16 border-t border-line/60">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
-            <div className="flex max-w-2xl flex-col gap-3">
-              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Un vendedor más en tu equipo, que nunca duerme.</h2>
-            </div>
-            <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-              {features.map((f) => (
-                <div key={f.title} className="flex flex-col gap-2 bg-panel p-6">
-                  <span className="mb-1 h-1 w-8 rounded-full bg-lime" />
-                  <h3 className="font-semibold">{f.title}</h3>
-                  <p className="text-sm leading-relaxed text-muted">{f.body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+        <section className="mx-auto w-full max-w-5xl px-4 py-24 lg:py-40">
+          <TaglineReveal text="Tu cliente pregunta a medianoche. Tu bot le responde con tus precios. Tú sigues durmiendo." />
         </section>
 
-        <section id="preguntas" className="scroll-mt-16 border-t border-line/60">
-          <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_1.5fr]">
-            <div className="flex flex-col gap-3">
-              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">¿Dudas? Aquí van las respuestas.</h2>
-            </div>
+        <PanelPreview />
+        <Features />
+        <Businesses />
+
+        <section id="preguntas" className="scroll-mt-16 border-t border-line">
+          <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_1.5fr] lg:py-28">
+            <h2 className={sectionTitle}>¿Dudas? Aquí van las respuestas.</h2>
             <div className="flex flex-col gap-3">
               {faqs.map((f) => (
                 <details key={f.q} className={`${card} group px-5 py-4`}>
@@ -180,29 +171,48 @@ export default function Home() {
         </section>
 
         <section className="px-4 pb-20">
-          <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 rounded-3xl bg-lime p-10 text-ink sm:p-14 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-col gap-2">
-              <h2 className="text-3xl font-semibold tracking-tight">Deja de perder ventas por responder tarde.</h2>
-              <p className="text-ink/70">Crea tu bot hoy y pruébalo gratis.</p>
+          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-10 rounded-3xl bg-lime p-8 text-ink sm:p-14 lg:p-20 [&_:focus-visible]:outline-ink">
+            <div className="flex flex-col items-start gap-8">
+            <h2 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
+              Deja de perder ventas por responder tarde.
+            </h2>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-3">
+                <DemoButton className="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-base font-semibold text-lime transition hover:bg-zinc-800" />
+                <Link
+                  href="/login?modo=registro"
+                  className="inline-flex items-center justify-center rounded-xl border-2 border-ink px-6 py-3 text-base font-semibold text-ink transition hover:bg-ink/10"
+                >
+                  Crear mi bot gratis
+                </Link>
+              </div>
+              <p className="text-sm text-ink/75">Empezar es gratis con el modelo de IA incluido.</p>
             </div>
-            <Link
-              href="/login?modo=registro"
-              className="shrink-0 rounded-xl bg-ink px-6 py-3 font-semibold text-limetext transition hover:bg-zinc-800"
-            >
-              Empezar ahora
-            </Link>
+            </div>
+            <BotMascot className="hidden w-56 shrink-0 lg:block" />
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line/60">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <Logo />
-          <div className="flex gap-5">
+      <footer className="border-t border-line">
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 text-sm text-muted sm:grid-cols-[2fr_1fr_1fr]">
+          <div className="flex flex-col gap-3 text-white">
+            <Logo />
+            <p className="max-w-xs text-muted">Bots con IA que responden los mensajes directos de tu negocio en Instagram.</p>
+          </div>
+          <nav aria-label="Producto" className="flex flex-col gap-2.5">
+            <span className="font-medium text-white">Producto</span>
+            <a href="#como-funciona" className="hover:text-white">Cómo funciona</a>
+            <a href="#funciones" className="hover:text-white">Funciones</a>
+            <a href="#preguntas" className="hover:text-white">Preguntas</a>
+            <Link href="/prueba" className="hover:text-white">Prueba gratis</Link>
+          </nav>
+          <nav aria-label="Legal" className="flex flex-col gap-2.5">
+            <span className="font-medium text-white">Legal</span>
             <Link href="/privacidad" className="hover:text-white">Privacidad</Link>
             <Link href="/terminos" className="hover:text-white">Términos</Link>
             <Link href="/eliminar-datos" className="hover:text-white">Eliminar datos</Link>
-          </div>
+          </nav>
         </div>
       </footer>
     </div>
