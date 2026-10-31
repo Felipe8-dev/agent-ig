@@ -136,37 +136,15 @@ h3 {
   }
 }
 
-/*
- * The landing's floating menu. Dark-tinted so white text holds over both the lime hero and the black sections.
- * Chromium bends what's behind through the SVG filter; other browsers ignore that line and keep the plain frosted one.
- */
-.liquid-glass {
-  position: relative;
-  background: linear-gradient(135deg, rgb(10 10 10 / 0.5), rgb(10 10 10 / 0.68));
-  -webkit-backdrop-filter: blur(10px) saturate(170%);
-  backdrop-filter: blur(10px) saturate(170%);
-  backdrop-filter: url(#liquid-glass) blur(10px) saturate(170%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    inset 1px 0 0 rgb(255 255 255 / 0.1),
-    inset 0 -1px 1px rgb(255 255 255 / 0.12),
-    inset 0 -10px 18px -12px rgb(255 255 255 / 0.25),
-    0 12px 32px -8px rgb(0 0 0 / 0.45);
-}
-/* The light caught along the top edge. */
-.liquid-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent 42%);
-  pointer-events: none;
-}
-.liquid-glass > * {
-  position: relative;
+/* The landing's menu: matte frosted glass, edge to edge. No shine; dark enough that white text holds over any section. */
+.nav-matte {
+  background: rgb(10 10 10 / 0.74);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
+  backdrop-filter: blur(24px) saturate(120%);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .liquid-glass {
+  .nav-matte {
     background: var(--color-ink);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
