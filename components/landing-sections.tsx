@@ -55,8 +55,8 @@ export function Problem() {
           <Stamp>Miércoles, 9:40 a. m.</Stamp>
           <Bubble from="client">Gracias, ya la pedí en otro lado.</Bubble>
         </article>
-        <article className="relative flex flex-col gap-3 overflow-hidden rounded-3xl border border-lime/20 bg-panel p-6">
-          <span className="border-beam" aria-hidden />
+        <article className="relative flex flex-col gap-3 rounded-3xl border border-line bg-panel p-6">
+          <span className="shine-border" aria-hidden />
           <h3 className="mb-2 text-lg font-semibold text-limetext">Con AgentIG</h3>
           <Stamp>Martes, 11:42 p. m.</Stamp>
           <Bubble from="client">Hola, ¿tienen la torta de chocolate para el sábado?</Bubble>

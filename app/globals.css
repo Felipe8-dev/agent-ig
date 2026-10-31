@@ -211,31 +211,27 @@ h3 {
   }
 }
 
-/* A light travelling around a frame (Magic UI's Border Beam, in plain CSS). */
-.border-beam {
+/* A soft shine drifting along a frame (Magic UI's Shine Border). It slides a large glow behind a border-only mask, so
+   there is no path to follow and nothing to jump at the corners. */
+.shine-border {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border: 2px solid transparent;
+  padding: 1.5px;
   pointer-events: none;
-  mask: linear-gradient(transparent, transparent) padding-box, linear-gradient(#000, #000) border-box;
-  mask-composite: intersect;
+  background-image: radial-gradient(transparent, transparent, #c8f03a, #f2ffb8, #c8f03a, transparent, transparent);
+  background-size: 300% 300%;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: shine-drift 9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
-.border-beam::after {
-  content: "";
-  position: absolute;
-  width: 140px;
-  aspect-ratio: 1;
-  background: linear-gradient(to left, var(--beam, #c8f03a), transparent);
-  offset-path: rect(0 auto auto 0 round 24px);
-  animation: beam-run 7s linear infinite;
-}
-@keyframes beam-run {
-  from {
-    offset-distance: 0%;
+@keyframes shine-drift {
+  0%,
+  100% {
+    background-position: 0% 0%;
   }
-  to {
-    offset-distance: 100%;
+  50% {
+    background-position: 100% 100%;
   }
 }
 
@@ -250,9 +246,12 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-spark-trail,
-  .border-beam {
+  .btn-spark-trail {
     display: none;
+  }
+  .shine-border {
+    animation: none;
+    background-position: 50% 50%;
   }
   .btn-spark:hover {
     transform: none;
