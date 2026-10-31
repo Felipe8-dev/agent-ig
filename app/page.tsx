@@ -3,7 +3,7 @@ import { DemoButton } from "@/components/demo-button";
 import { HeroInstagram } from "@/components/hero-instagram";
 import { HeroScene } from "@/components/hero-scene";
 import { NavSurface } from "@/components/nav-surface";
-import { BotMascot, Businesses, CapabilityStrip, Features, Problem, SoftCta, sectionTitle } from "@/components/landing-sections";
+import { BotMascot, Businesses, LogoCarousel, Features, Problem, SoftCta, sectionTitle } from "@/components/landing-sections";
 import { PanelPreview } from "@/components/panel-preview";
 import { Particles } from "@/components/particles";
 import { TaglineReveal } from "@/components/tagline-reveal";
@@ -120,7 +120,7 @@ export default function Home() {
           </div>
         </section>
 
-        <CapabilityStrip />
+        <LogoCarousel />
         <Problem />
 
         <section id="como-funciona" className="scroll-mt-16 border-t border-line">

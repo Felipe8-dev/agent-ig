@@ -1,3 +1,4 @@
+import { ClaudeLogo, GeminiLogo, GroqLogo, InstagramLogo, OpenAiLogo } from "./brand-logos";
 import { BusinessIcon, FreeAiIcon, ProvidersIcon, VoiceIcon } from "./capability-icons";
 import { DemoButton } from "./demo-button";
 import { Icon, PdfIllustration } from "./icons";
@@ -21,26 +22,36 @@ function Stamp({ children, end }: { children: React.ReactNode; end?: boolean }) 
   return <span className={`text-xs tabular-nums text-muted ${end ? "self-end" : "self-start"}`}>{children}</span>;
 }
 
-export function CapabilityStrip() {
-  const items = [
-    { icon: <BusinessIcon />, title: "Hecho para Instagram", body: "Conecta tu cuenta de Empresa en menos de un minuto." },
-    { icon: <FreeAiIcon />, title: "IA gratis incluida", body: "Empieza con Groq, sin API key y sin pagar nada." },
-    { icon: <ProvidersIcon />, title: "O usa tu IA favorita", body: "ChatGPT, Claude o Gemini con tu API key. Le pagas directo a ellos." },
-    { icon: <VoiceIcon />, title: "Entiende notas de voz", body: "Si te mandan un audio, lo transcribe y responde." },
-  ];
+const LOGOS = [
+  { name: "Instagram", el: <InstagramLogo className="size-7 [fill:url(#logo-ig)]" /> },
+  { name: "Groq", el: <GroqLogo className="size-7 text-[#f55036]" /> },
+  { name: "ChatGPT", el: <OpenAiLogo className="size-7 text-white" /> },
+  { name: "Claude", el: <ClaudeLogo className="size-7 text-[#d97757]" /> },
+  { name: "Gemini", el: <GeminiLogo className="size-7 text-[#4285f4]" /> },
+];
+
+// The set repeats enough to outrun a wide screen, and the track holds two copies so sliding by half loops seamlessly.
+const LOGO_RUN = Array.from({ length: 4 }, () => LOGOS).flat();
+
+export function LogoCarousel() {
   return (
-    <section aria-label="Lo esencial" className="border-b border-line">
-      <ul className="mx-auto grid w-full max-w-6xl gap-px overflow-hidden bg-line sm:grid-cols-2 lg:grid-cols-4">
-        {items.map((item) => (
-          <li key={item.title} className="flex flex-col gap-5 bg-ink px-4 py-9 lg:px-7 lg:py-11">
-            {item.icon}
-            <div className="flex flex-col gap-1.5">
-              <h2 className="text-xl font-semibold">{item.title}</h2>
-              <p className="text-sm leading-relaxed text-muted">{item.body}</p>
-            </div>
-          </li>
+    <section aria-label="Funciona con Instagram, Groq, ChatGPT, Claude y Gemini" className="logo-carousel overflow-hidden border-b border-line py-8">
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <linearGradient id="logo-ig" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#feda75" />
+          <stop offset=".3" stopColor="#fa7e1e" />
+          <stop offset=".6" stopColor="#d62976" />
+          <stop offset="1" stopColor="#4f5bd5" />
+        </linearGradient>
+      </svg>
+      <div aria-hidden className="logo-track flex w-max">
+        {[...LOGO_RUN, ...LOGO_RUN].map((logo, i) => (
+          <span key={i} className="flex shrink-0 items-center gap-3 px-8 text-lg font-semibold text-white sm:px-12">
+            {logo.el}
+            {logo.name}
+          </span>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }
@@ -92,8 +103,6 @@ function FeatureCard({ title, body, wide, children }: { title: string; body: str
   );
 }
 
-const WAVE = [8, 14, 22, 12, 26, 18, 30, 16, 24, 10, 20, 28, 14, 22, 8, 18, 26, 12, 20, 10];
-
 export function Features() {
   return (
     <section id="funciones" className="relative scroll-mt-16 border-t border-line">
@@ -102,14 +111,7 @@ export function Features() {
         <h2 className={`${sectionTitle} max-w-3xl`}>Un vendedor más en tu equipo, que nunca duerme.</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <FeatureCard wide title="Entiende notas de voz" body="Si un cliente manda un audio, el bot lo transcribe y responde a lo que preguntó.">
-            <div className="flex w-fit items-center gap-3 rounded-2xl rounded-bl-md bg-raised px-3.5 py-2.5">
-              <Icon name="play" className="size-4 text-limetext" />
-              <span className="flex h-8 items-center gap-[3px]" aria-hidden>
-                {WAVE.map((h, i) => (
-                  <span key={i} className="w-[3px] rounded-full bg-muted" style={{ height: h }} />
-                ))}
-              </span>
-            </div>
+            <VoiceIcon />
             <Bubble from="bot">¡Claro! Sí tenemos a domicilio en Medellín por $8.000.</Bubble>
           </FeatureCard>
           <FeatureCard title="No inventa" body="Solo usa lo que le enseñaste. Si no lo sabe, lo dice y avisa que alguien del equipo responderá.">
@@ -126,6 +128,16 @@ export function Features() {
               <Icon name="pause" className="size-3.5" /> Bot en pausa en este chat
             </span>
           </FeatureCard>
+          <FeatureCard wide title="Elige tu IA" body="Empieza gratis con Groq, sin API key. O usa ChatGPT, Claude o Gemini con tu API key y le pagas directo a ellos.">
+            <div className="flex flex-wrap items-center gap-5">
+              <FreeAiIcon />
+              <span className="h-10 w-px bg-line" aria-hidden />
+              <ProvidersIcon />
+            </div>
+          </FeatureCard>
+          <FeatureCard title="Hecho para Instagram" body="Conecta tu cuenta de Empresa en menos de un minuto.">
+            <BusinessIcon />
+          </FeatureCard>
           <FeatureCard title="Habla como tu marca" body="Define el tono, el largo de las respuestas y las reglas que nunca debe romper.">
             <div className="flex flex-wrap gap-2">
               {["Cercano", "Tutea", "Respuestas cortas", "Sin descuentos"].map((t) => (
@@ -135,17 +147,7 @@ export function Features() {
               ))}
             </div>
           </FeatureCard>
-          <FeatureCard title="Elige tu IA" body="Empieza con el modelo gratuito, o usa tu propia API key y le pagas directo a ese proveedor.">
-            <div className="flex flex-wrap gap-2">
-              <span className="rounded-full bg-lime px-3 py-1.5 text-sm font-medium text-ink">Groq gratis</span>
-              {["OpenAI", "Claude", "Gemini"].map((t) => (
-                <span key={t} className="rounded-full border border-line px-3 py-1.5 text-sm">
-                  {t}
-                </span>
-              ))}
-            </div>
-          </FeatureCard>
-          <FeatureCard title="Contactos y etiquetas" body="Mira quién te ha escrito y organízalos con etiquetas y carpetas.">
+          <FeatureCard wide title="Contactos y etiquetas" body="Mira quién te ha escrito y organízalos con etiquetas y carpetas.">
             <div className="flex flex-wrap gap-2">
               {["Pedido", "Cliente VIP", "Reclamo", "Consulta"].map((t) => (
                 <Tag key={t} name={t} />

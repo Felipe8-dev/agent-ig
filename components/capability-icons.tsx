@@ -1,6 +1,6 @@
 import { ClaudeLogo, GeminiLogo, GroqLogo, InstagramLogo, OpenAiLogo } from "./brand-logos";
 
-// Looping drawings for the strip under the hero, one per promise. The motion lives in globals.css (.cap-*).
+// Looping drawings for the feature cards. The motion lives in globals.css (.cap-*).
 
 // The real Instagram mark with a verified-business tick popping in.
 export function BusinessIcon() {
@@ -15,7 +15,7 @@ export function BusinessIcon() {
         </linearGradient>
       </svg>
       <InstagramLogo className="cap-lift size-14 [fill:url(#cap-ig)]" />
-      <span className="cap-badge absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-lime text-ink ring-4 ring-ink">
+      <span className="cap-badge absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-lime text-ink ring-4 ring-panel">
         <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="m3.500 8.500 3 3 6-7" />
         </svg>
