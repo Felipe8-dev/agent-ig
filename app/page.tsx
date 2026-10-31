@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
-import { InstagramIcon, Logo, btnPrimary, btnSecondary, card } from "@/components/ui";
+import { HeroScene } from "@/components/hero-scene";
+import { Logo, btnPrimary, btnSecondary, card } from "@/components/ui";
 
 const steps = [
   {
@@ -45,13 +46,6 @@ const faqs = [
   },
 ];
 
-const chat = [
-  { from: "client", text: "Hola! ¿Cuánto cuesta la torta de chocolate? 🍫" },
-  { from: "bot", text: "¡Hola! La torta de chocolate de 8 porciones cuesta $65.000 😊 ¿Para qué fecha la necesitas?" },
-  { from: "client", text: "Para el sábado, ¿hacen domicilio?" },
-  { from: "bot", text: "¡Sí! Domicilio en Medellín por $8.000. Pásame tu dirección y nombre, y un asesor confirma el pago." },
-];
-
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
@@ -75,64 +69,34 @@ export default function Home() {
       </header>
 
       <main className="flex flex-1 flex-col">
-        <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-40 right-0 size-[520px] rounded-full bg-lime/10 blur-3xl" />
-          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-14 px-4 py-20 lg:grid-cols-[1.1fr_1fr] lg:py-28">
-            <div className="flex flex-col gap-6">
-              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs text-muted">
-                <span className="size-1.5 rounded-full bg-lime" /> Gratis para empezar
-              </span>
-              <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+        <section className="overflow-hidden">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-14 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:py-20">
+            <div className="flex flex-col gap-7">
+              <h1 className="text-balance text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">
                 Tu Instagram responde <span className="text-limetext">solo</span>, las 24 horas.
               </h1>
-              <p className="max-w-xl text-lg text-muted">
+              <p className="max-w-xl text-lg leading-relaxed text-muted">
                 Crea un asistente con IA que conoce tu negocio y contesta los mensajes directos de tus clientes:
                 precios, horarios, envíos y pedidos, sin que tengas que estar pegado al celular.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <DemoButton className={`${btnPrimary} px-6 py-3 text-base`} />
-                <Link href="/login?modo=registro" className={`${btnSecondary} px-6 py-3 text-base`}>
-                  Crear mi bot gratis
-                </Link>
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap gap-3">
+                  <DemoButton className={`${btnPrimary} px-6 py-3 text-base`} />
+                  <Link href="/login?modo=registro" className={`${btnSecondary} px-6 py-3 text-base`}>
+                    Crear mi bot gratis
+                  </Link>
+                </div>
+                <p className="text-sm text-zinc-500">La prueba es una cuenta temporal: solo necesitas confirmar tu correo.</p>
               </div>
-              <p className="text-sm text-zinc-500">La prueba es una cuenta temporal: solo necesitas confirmar tu correo.</p>
             </div>
 
-            <div className={`${card} mx-auto w-full max-w-md overflow-hidden shadow-2xl shadow-lime/5`}>
-              <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-                <span className="grid size-9 place-items-center rounded-full bg-lime text-ink">
-                  <InstagramIcon className="size-5" />
-                </span>
-                <div className="flex flex-col leading-tight">
-                  <span className="text-sm font-semibold">@dulcehogar</span>
-                  <span className="flex items-center gap-1.5 text-xs text-limetext">
-                    <span className="size-1.5 rounded-full bg-lime" /> Bot activo
-                  </span>
-                </div>
-              </div>
-              <div className="flex flex-col gap-2.5 p-4">
-                {chat.map((m, i) => (
-                  <p
-                    key={i}
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
-                      m.from === "client"
-                        ? "self-start rounded-bl-md bg-raised text-zinc-200"
-                        : "self-end rounded-br-md bg-lime text-ink"
-                    }`}
-                  >
-                    {m.text}
-                  </p>
-                ))}
-                <span className="self-end text-[11px] text-zinc-600">Respondido por AgentIG · 2 s</span>
-              </div>
-            </div>
+            <HeroScene />
           </div>
         </section>
 
         <section id="como-funciona" className="scroll-mt-16 border-t border-line/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
             <div className="flex max-w-2xl flex-col gap-3">
-              <span className="text-sm font-medium text-limetext">Cómo funciona</span>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">De cero a respondiendo DMs en tres pasos.</h2>
             </div>
             <ol className="grid gap-4 md:grid-cols-3">
@@ -161,7 +125,6 @@ export default function Home() {
         <section id="funciones" className="scroll-mt-16 border-t border-line/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
             <div className="flex max-w-2xl flex-col gap-3">
-              <span className="text-sm font-medium text-limetext">Funciones</span>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Un vendedor más en tu equipo, que nunca duerme.</h2>
             </div>
             <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
@@ -179,7 +142,6 @@ export default function Home() {
         <section id="preguntas" className="scroll-mt-16 border-t border-line/60">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_1.5fr]">
             <div className="flex flex-col gap-3">
-              <span className="text-sm font-medium text-limetext">Preguntas frecuentes</span>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">¿Dudas? Aquí van las respuestas.</h2>
             </div>
             <div className="flex flex-col gap-3">
