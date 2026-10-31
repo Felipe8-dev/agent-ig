@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
+import { HeroInstagram } from "@/components/hero-instagram";
 import { HeroScene } from "@/components/hero-scene";
 import { NavSurface } from "@/components/nav-surface";
 import { Logo, btnPrimary, card } from "@/components/ui";
@@ -102,7 +103,7 @@ export default function Home() {
               </div>
             </div>
 
-            <HeroScene />
+            <HeroInstagram />
           </div>
         </section>
 
@@ -111,17 +112,25 @@ export default function Home() {
             <div className="flex max-w-2xl flex-col gap-3">
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">De cero a respondiendo DMs en tres pasos.</h2>
             </div>
-            <ol className="grid gap-4 md:grid-cols-3">
-              {steps.map((s, i) => (
-                <li key={s.title} className={`${card} flex flex-col gap-3 p-6`}>
-                  <span className="grid size-9 place-items-center rounded-full bg-lime font-mono text-sm font-bold text-ink">
-                    {i + 1}
-                  </span>
-                  <h3 className="text-lg font-semibold">{s.title}</h3>
-                  <p className="text-sm leading-relaxed text-muted">{s.body}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
+              <ol className="flex flex-col gap-8">
+                {steps.map((s, i) => (
+                  <li key={s.title} className="flex gap-4">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lime font-mono text-sm font-bold text-ink">
+                      {i + 1}
+                    </span>
+                    <div className="flex flex-col gap-1">
+                      <h3 className="text-lg font-semibold">{s.title}</h3>
+                      <p className="text-sm leading-relaxed text-muted">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {/* The scene is drawn for a lime surface. */}
+              <div className="rounded-3xl bg-lime p-5 sm:p-8">
+                <HeroScene />
+              </div>
+            </div>
             <div className="flex flex-col items-start gap-4 rounded-2xl bg-lime p-6 text-ink sm:flex-row sm:items-center sm:justify-between sm:p-8">
               <div className="flex flex-col gap-1">
                 <h3 className="text-xl font-semibold">Míralo funcionando en 2 minutos.</h3>

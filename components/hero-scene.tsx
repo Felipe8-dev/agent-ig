@@ -1,7 +1,4 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-import { Icon } from "./icons";
+import { ScenePlayer } from "./scene-player";
 
 const STEPS = [
   { x: 0, w: 128, label: "1. Conecta", cls: "hs-step1" },
@@ -9,24 +6,12 @@ const STEPS = [
   { x: 272, w: 128, label: "3. Responde", cls: "hs-step3" },
 ];
 
-// The landing's one authored moment: the price typed into the bot travels into its answer on Instagram, which is the
+// How it works, as one story: the price typed into the bot travels into its answer on Instagram, which is the
 // product's promise (it only answers with what you told it). Every element's resting state is the finished scene, and
 // the keyframes in globals.css only rewind it, so reduced motion simply removes the animation.
 export function HeroScene() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [offscreen, setOffscreen] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <div ref={ref} className="hs relative mx-auto w-full max-w-xl" data-paused={paused || offscreen ? "" : undefined}>
+    <ScenePlayer className="hs" buttonClassName="bottom-0 left-0">
       <svg
         viewBox="0 0 520 590"
         className="w-full overflow-visible font-sans"
@@ -164,14 +149,6 @@ export function HeroScene() {
         </g>
       </svg>
 
-      <button
-        type="button"
-        onClick={() => setPaused((p) => !p)}
-        aria-label={paused ? "Reanudar animación" : "Pausar animación"}
-        className="absolute bottom-0 left-0 grid size-9 place-items-center rounded-full bg-ink text-lime transition hover:bg-zinc-800 motion-reduce:hidden"
-      >
-        <Icon name={paused ? "play" : "pause"} className="size-4" />
-      </button>
-    </div>
+    </ScenePlayer>
   );
 }
