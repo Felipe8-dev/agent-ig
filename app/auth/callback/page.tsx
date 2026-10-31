@@ -26,11 +26,11 @@ export default function AuthCallback() {
             ? await supabase.auth.exchangeCodeForSession(code)
             : { error: new Error("missing credentials") };
       if (error) return window.location.replace("/login?error=link");
-      const startedTrial = await claimTrial().catch((err) => {
+      const trial = await claimTrial().catch((err) => {
         console.error("[auth] trial claim failed", err);
-        return false;
+        return { started: false, otherDevice: false };
       });
-      window.location.replace(startedTrial ? "/dashboard/bot/nuevo" : "/dashboard");
+      window.location.replace(trial.otherDevice ? "/prueba/confirmar" : trial.started ? "/dashboard/bot/nuevo" : "/dashboard");
     };
     finish();
   }, []);

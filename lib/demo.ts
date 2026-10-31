@@ -16,6 +16,14 @@ export const DEMOS_PER_IP_PER_DAY = 3;
 // A confirmation link lasts about an hour; the margin covers a resent email.
 export const DEMO_PENDING_MS = 2 * 60 * 60 * 1000;
 
+// The browser waiting for the emailed link, and how long the number-matching step stays open.
+export const DEMO_WAIT_COOKIE = "demo_wait";
+export const DEMO_APPROVAL_MS = 15 * 60 * 1000;
+
+export function demoApprovalOpen(startedAt: string | null) {
+  return Boolean(startedAt) && Date.now() - Date.parse(startedAt!) <= DEMO_APPROVAL_MS;
+}
+
 export const DEMO_BLOCKED = "En la prueba no se puede hacer esto. Crea tu cuenta para conectar tu propio Instagram.";
 
 // app_metadata is only writable server-side, so a visitor can't fake or extend this.

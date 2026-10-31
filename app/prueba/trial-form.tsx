@@ -2,9 +2,52 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { Spinner } from "@/components/spinner";
 import { btnPrimary, btnSecondary, field } from "@/components/ui";
 import { startTrial } from "./actions";
+
+const POLL_MS = 3000;
+const POLL_FOR_MS = 15 * 60 * 1000;
+
+// Enters on its own once the email is confirmed, here or on another device.
+function WaitForConfirmation({ code }: { code?: string }) {
+  const [gaveUp, setGaveUp] = useState(false);
+
+  useEffect(() => {
+    const started = Date.now();
+    const timer = setInterval(async () => {
+      if (Date.now() - started > POLL_FOR_MS) {
+        clearInterval(timer);
+        return setGaveUp(true);
+      }
+      if (document.hidden) return;
+      const res = await fetch("/api/prueba/estado", { cache: "no-store" }).catch(() => null);
+      const data = await res?.json().catch(() => null);
+      if (data?.status === "ready") {
+        clearInterval(timer);
+        window.location.replace("/dashboard/bot/nuevo");
+      }
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="mt-2 flex w-full flex-col items-center gap-3 rounded-2xl border border-line bg-panel p-5">
+      <p className="text-sm text-muted">Si lo abres en otro dispositivo, elige este número:</p>
+      <p className="font-display text-5xl font-semibold tabular-nums text-limetext">{code}</p>
+      <p role="status" className="flex items-center gap-2 text-sm text-muted">
+        {gaveUp ? (
+          "Si ya confirmaste, recarga esta página."
+        ) : (
+          <>
+            <Spinner className="size-4" /> Esta página entrará sola al confirmar.
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
 
 export function TrialForm() {
   const expired = useSearchParams().has("vencida");
@@ -21,9 +64,10 @@ export function TrialForm() {
         </span>
         <h1 className="text-2xl font-semibold">Confirma tu correo</h1>
         <p className="text-sm text-muted">
-          Enviamos un enlace a <span className="text-white">{state.sentTo}</span>. Ábrelo para confirmar que el correo
-          es tuyo y entrar. Si no lo ves, revisa la carpeta de spam.
+          Enviamos un enlace a <span className="text-white">{state.sentTo}</span>. Ábrelo aquí o en tu celular para
+          confirmar que el correo es tuyo. Si no lo ves, revisa la carpeta de spam.
         </p>
+        <WaitForConfirmation code={state.matchCode} />
       </div>
     );
   }
