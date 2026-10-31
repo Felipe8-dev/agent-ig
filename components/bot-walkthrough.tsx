@@ -6,7 +6,7 @@ import { Icon, type IconName } from "./icons";
 import { InstagramIcon, Logo, StatusPill, btnPrimary, btnSecondary, field } from "./ui";
 
 // A guided tour of making a bot, drawn with the panel's own classes: a cursor walks the same screens and presses the
-// same buttons as app/dashboard. Each chapter starts from a known state, so any of them can be jumped to.
+// same buttons as app/dashboard, and every press visibly lands.
 
 type Screen = "dashboard" | "cuenta" | "bots" | "form";
 type View = {
@@ -62,11 +62,11 @@ const MODELLED: View = { ...TRAINED, provider: true, formStep: 2 };
 const DONE: View = { ...MODELLED, account: true, live: true, created: true, screen: "bots" };
 
 const CHAPTERS = [
-  { title: "Conecta tu Instagram", hint: "En Configuración, con tu cuenta de Empresa.", start: BLANK, end: CONNECTED },
-  { title: "Crea tu bot", hint: "En Mis bots, con el botón Crear bot.", start: CONNECTED, end: ON_FORM },
-  { title: "Entrénalo y pruébalo", hint: "Cuéntale de tu negocio y chatea con él.", start: ON_FORM, end: TRAINED },
-  { title: "Elige el modelo", hint: "Groq es gratis, o usa tu API key.", start: TRAINED, end: MODELLED },
-  { title: "Actívalo", hint: "Elige la cuenta y responde tus DMs.", start: MODELLED, end: DONE },
+  { start: BLANK, end: CONNECTED },
+  { start: CONNECTED, end: ON_FORM },
+  { start: ON_FORM, end: TRAINED },
+  { start: TRAINED, end: MODELLED },
+  { start: MODELLED, end: DONE },
 ];
 
 const NAV: { title: string; items: { key: Screen | "x"; label: string; icon: IconName; id?: string }[] }[] = [
@@ -99,9 +99,9 @@ const FORM_STEPS = [
 class Cancelled extends Error {}
 
 export function BotWalkthrough() {
-  const [chapter, setChapter] = useState(0);
   const [view, setView] = useState<View>(BLANK);
   const [cursor, setCursor] = useState({ x: 640, y: 420, down: false });
+  const [ripple, setRipple] = useState(0);
   const [paused, setPaused] = useState(false);
   const [offscreen, setOffscreen] = useState(true);
   const [still, setStill] = useState(false);
@@ -124,7 +124,12 @@ export function BotWalkthrough() {
   useEffect(() => {
     const el = outer.current;
     if (!el) return;
-    setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const respectMotion = () => {
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      setStill(true);
+      setView(DONE);
+    };
+    respectMotion();
     const measure = () => {
       const compact = el.offsetWidth < 640;
       const scale = el.offsetWidth / (compact ? 560 : 1180);
@@ -172,11 +177,18 @@ export function BotWalkthrough() {
     };
     const click = async (target: string, then: () => void) => {
       await move(target);
+      // The press shows twice: a ring where the cursor lands, and the control itself dipping and lighting up.
+      const el = stage.current?.querySelector<HTMLElement>(`[data-walk="${target}"]`);
+      el?.classList.remove("walk-pressed");
+      void el?.offsetWidth;
+      el?.classList.add("walk-pressed");
       setCursor((c) => ({ ...c, down: true }));
-      await sleep(160);
+      setRipple((r) => r + 1);
+      await sleep(260);
       setCursor((c) => ({ ...c, down: false }));
+      await sleep(120);
       then();
-      await sleep(450);
+      await sleep(550);
     };
     const type = async (target: string, key: "name" | "tone" | "context" | "rules" | "ask", text: string) => {
       await move(target);
@@ -246,7 +258,6 @@ export function BotWalkthrough() {
 
     try {
       for (let i = from; ; i = (i + 1) % CHAPTERS.length) {
-        setChapter(i);
         setView(CHAPTERS[i].start);
         await scripts[i]();
         setView(CHAPTERS[i].end);
@@ -263,55 +274,9 @@ export function BotWalkthrough() {
 
   useEffect(() => () => void run.current++, []);
 
-  function jump(i: number) {
-    if (still) {
-      setChapter(i);
-      setView(CHAPTERS[i].end);
-      return;
-    }
-    setPaused(false);
-    play(i);
-  }
-
   const [title, path] = PATHS[view.screen];
 
   return (
-    <div className="flex flex-col gap-5">
-      <ol className="grid grid-cols-5 gap-2">
-        {CHAPTERS.map((c, i) => {
-          const current = chapter === i;
-          return (
-            <li key={c.title}>
-              <button
-                type="button"
-                onClick={() => jump(i)}
-                aria-current={current ? "step" : undefined}
-                aria-label={`Paso ${i + 1}: ${c.title}`}
-                className={`flex h-full w-full items-center justify-center gap-3 rounded-2xl p-2 text-left transition lg:justify-start lg:p-3 ${
-                  current ? "bg-raised ring-1 ring-limetext/60" : "hover:bg-raised/60"
-                }`}
-              >
-                <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${
-                    i < chapter ? "bg-lime text-onlime" : current ? "bg-raised text-limetext ring-1 ring-limetext" : "bg-raised text-muted"
-                  }`}
-                >
-                  {i < chapter ? <Icon name="check" className="size-4" /> : i + 1}
-                </span>
-                <span className="hidden min-w-0 flex-col lg:flex">
-                  <span className="text-sm font-medium">{c.title}</span>
-                  <span className="text-xs text-muted">{c.hint}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="lg:hidden" aria-live="off">
-        <span className="font-semibold">{CHAPTERS[chapter].title}.</span>{" "}
-        <span className="text-sm text-muted">{CHAPTERS[chapter].hint}</span>
-      </p>
-
       <div className="overflow-hidden rounded-2xl border border-line">
         <BrowserBar title={title} path={path} />
         <div ref={outer} className="relative bg-ink" style={{ height: H * box.scale }}>
@@ -335,11 +300,18 @@ export function BotWalkthrough() {
               </div>
             </div>
 
+            {!still && ripple > 0 && (
+              <span
+                key={ripple}
+                className="walk-ripple pointer-events-none absolute z-20 size-12 rounded-full border-2 border-lime bg-lime/25"
+                style={{ left: cursor.x - 20, top: cursor.y - 20 }}
+              />
+            )}
             {!still && (
               <svg
                 viewBox="0 0 24 24"
                 className="pointer-events-none absolute left-0 top-0 z-30 size-7 drop-shadow-lg transition-[transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                style={{ transform: `translate(${cursor.x}px, ${cursor.y}px) scale(${cursor.down ? 0.8 : 1})` }}
+                style={{ transform: `translate(${cursor.x}px, ${cursor.y}px) scale(${cursor.down ? 0.78 : 1})` }}
               >
                 <path d="M5 3l14 8-6 2-3 6Z" fill="#fff" stroke="#0a0a0a" strokeWidth="1.6" strokeLinejoin="round" />
               </svg>
@@ -357,7 +329,6 @@ export function BotWalkthrough() {
           )}
         </div>
       </div>
-    </div>
   );
 }
 

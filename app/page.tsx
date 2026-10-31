@@ -112,7 +112,7 @@ export default function Home() {
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
             <div className="flex max-w-3xl flex-col gap-4">
               <h2 className={sectionTitle}>De cero a respondiendo DMs, paso a paso.</h2>
-              <p className="text-lg leading-relaxed text-muted">Así se crea un bot en tu panel, botón por botón. Toca un paso para verlo.</p>
+              <p className="text-lg leading-relaxed text-muted">Así se crea un bot en tu panel, botón por botón.</p>
             </div>
             <BotWalkthrough />
             <SoftCta />

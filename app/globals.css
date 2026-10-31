@@ -166,6 +166,38 @@ h3 {
   }
 }
 
+/* Presses in the panel tour: a ring where the cursor lands, and the control dips and lights up. */
+.walk-ripple {
+  animation: walk-ripple 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.walk-pressed {
+  animation: walk-press 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes walk-ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes walk-press {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(200 240 58 / 0.6);
+  }
+  35% {
+    transform: scale(0.96);
+    box-shadow: 0 0 0 3px rgb(200 240 58 / 0.6);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 8px rgb(200 240 58 / 0);
+  }
+}
+
 /* A spark circling a button's edge. The trail sits under the button's own colour, leaving only a thin rim of it showing. */
 .btn-spark {
   position: relative;
