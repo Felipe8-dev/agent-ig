@@ -49,16 +49,23 @@ const faqs = [
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b border-line/60 bg-ink/80 backdrop-blur">
-        <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
+      {/* No height of its own: the glass floats over the page, so there is always something behind it to bend. */}
+      <header className="sticky top-3 z-20 h-0 px-3">
+        <svg className="absolute size-0" aria-hidden>
+          <filter id="liquid-glass" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+        <nav className="liquid-glass mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 rounded-2xl pl-4 pr-3">
           <Logo />
-          <div className="hidden items-center gap-7 text-sm text-muted md:flex">
-            <a href="#como-funciona" className="hover:text-white">Cómo funciona</a>
-            <a href="#funciones" className="hover:text-white">Funciones</a>
-            <a href="#preguntas" className="hover:text-white">Preguntas</a>
+          <div className="hidden items-center gap-7 text-sm font-medium text-white md:flex">
+            <a href="#como-funciona" className="underline-offset-4 hover:underline">Cómo funciona</a>
+            <a href="#funciones" className="underline-offset-4 hover:underline">Funciones</a>
+            <a href="#preguntas" className="underline-offset-4 hover:underline">Preguntas</a>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="px-3 py-2 text-sm font-medium text-muted hover:text-white">
+            <Link href="/login" className="px-3 py-2 text-sm font-medium text-white underline-offset-4 hover:underline">
               Entrar
             </Link>
             <Link href="/login?modo=registro" className={btnPrimary}>
@@ -71,7 +78,7 @@ export default function Home() {
       <main className="flex flex-1 flex-col">
         {/* Everything here sits on the lime, so text and focus rings switch to ink. */}
         <section className="overflow-hidden bg-lime text-ink [&_:focus-visible]:outline-ink">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-14 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:py-20">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-14 pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-32">
             <div className="flex flex-col gap-7">
               <h1 className="text-balance text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl">
                 Tu Instagram responde{" "}
@@ -102,7 +109,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="como-funciona" className="scroll-mt-16 border-t border-line/60">
+        <section id="como-funciona" className="scroll-mt-20 border-t border-line/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
             <div className="flex max-w-2xl flex-col gap-3">
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">De cero a respondiendo DMs en tres pasos.</h2>
@@ -130,7 +137,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="funciones" className="scroll-mt-16 border-t border-line/60">
+        <section id="funciones" className="scroll-mt-20 border-t border-line/60">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20">
             <div className="flex max-w-2xl flex-col gap-3">
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Un vendedor más en tu equipo, que nunca duerme.</h2>
@@ -147,7 +154,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="preguntas" className="scroll-mt-16 border-t border-line/60">
+        <section id="preguntas" className="scroll-mt-20 border-t border-line/60">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_1.5fr]">
             <div className="flex flex-col gap-3">
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">¿Dudas? Aquí van las respuestas.</h2>
