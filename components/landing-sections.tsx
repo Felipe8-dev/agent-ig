@@ -35,7 +35,7 @@ const LOGO_RUN = Array.from({ length: 4 }, () => LOGOS).flat();
 
 export function LogoCarousel() {
   return (
-    <section aria-label="Funciona con Instagram, Groq, ChatGPT, Claude y Gemini" className="logo-carousel overflow-hidden border-b border-line py-8">
+    <section aria-label="Funciona con Instagram, Groq, ChatGPT, Claude y Gemini" data-reveal className="logo-carousel overflow-hidden border-b border-line py-8">
       <svg width="0" height="0" className="absolute" aria-hidden>
         <linearGradient id="logo-ig" x1="0" y1="1" x2="1" y2="0">
           <stop offset="0" stopColor="#feda75" />
@@ -59,13 +59,13 @@ export function LogoCarousel() {
 export function Problem() {
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div data-reveal className="flex max-w-3xl flex-col gap-4">
         <h2 className={sectionTitle}>Un DM sin responder es una venta que se enfría.</h2>
         <p className="text-lg leading-relaxed text-muted">
           Tus clientes escriben cuando pueden, no en tu horario. El que responde primero suele quedarse con la venta.
         </p>
       </div>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div data-reveal-group className="grid gap-5 md:grid-cols-2">
         <article className="flex flex-col gap-3 rounded-3xl border border-line p-6">
           <h3 className="mb-2 text-lg font-semibold text-muted">Respondiendo a mano</h3>
           <Stamp>Martes, 11:42 p. m.</Stamp>
@@ -86,7 +86,7 @@ export function Problem() {
           <Bubble from="client">Domicilio, por favor. Te paso la dirección.</Bubble>
         </article>
       </div>
-      <p className="text-xs text-muted">Conversaciones de ejemplo.</p>
+      <p data-reveal className="text-xs text-muted">Conversaciones de ejemplo.</p>
     </section>
   );
 }
@@ -108,8 +108,8 @@ export function Features() {
     <section id="funciones" className="relative scroll-mt-16 border-t border-line">
       <div className="dots-bg [--dot:rgb(255_255_255/0.07)]" />
       <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
-        <h2 className={`${sectionTitle} max-w-3xl`}>Un vendedor más en tu equipo, que nunca duerme.</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <h2 data-reveal className={`${sectionTitle} max-w-3xl`}>Un vendedor más en tu equipo, que nunca duerme.</h2>
+        <div data-reveal-group className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <FeatureCard wide title="Entiende notas de voz" body="Si un cliente manda un audio, el bot lo transcribe y responde a lo que preguntó.">
             <VoiceIcon />
             <Bubble from="bot">¡Claro! Sí tenemos a domicilio en Medellín por $8.000.</Bubble>
@@ -171,11 +171,11 @@ export function Businesses() {
   return (
     <section className="border-t border-line">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
-        <div className="flex max-w-3xl flex-col gap-4">
+        <div data-reveal className="flex max-w-3xl flex-col gap-4">
           <h2 className={sectionTitle}>Sirve para cualquier negocio que venda por DM.</h2>
           <p className="text-lg leading-relaxed text-muted">Le enseñas lo tuyo y responde con tus precios, tus horarios y tus reglas.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div data-reveal-group className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BUSINESSES.map((b) => (
             <article key={b.name} className="flex flex-col gap-3 rounded-3xl border border-line p-5">
               <h3 className="mb-1 text-lg font-semibold">{b.name}</h3>
@@ -184,7 +184,7 @@ export function Businesses() {
             </article>
           ))}
         </div>
-        <p className="text-xs text-muted">Respuestas de ejemplo. Tu bot responde con la información que le des.</p>
+        <p data-reveal className="text-xs text-muted">Respuestas de ejemplo. Tu bot responde con la información que le des.</p>
       </div>
     </section>
   );

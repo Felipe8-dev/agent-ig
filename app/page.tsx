@@ -6,6 +6,7 @@ import { NavSurface } from "@/components/nav-surface";
 import { BotMascot, Businesses, LogoCarousel, Features, Problem, SoftCta, sectionTitle } from "@/components/landing-sections";
 import { PanelPreview } from "@/components/panel-preview";
 import { Particles } from "@/components/particles";
+import { ScrollReveal } from "@/components/scroll-reveal";
 import { TaglineReveal } from "@/components/tagline-reveal";
 import { Logo, btnPrimary, card } from "@/components/ui";
 
@@ -69,13 +70,14 @@ export default function Home() {
         </NavSurface>
       </header>
 
+      <ScrollReveal />
       <main className="flex flex-1 flex-col">
         {/* Everything here sits on the lime, so text and focus rings switch to ink. */}
         <section id="inicio" className="relative overflow-hidden bg-lime text-ink [&_:focus-visible]:outline-ink">
           <div className="dots-bg [--dot:rgb(10_10_10/0.14)]" />
           <Particles color="#0a0a0a" quantity={80} />
           <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-14 pt-24 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-28">
-            <div className="flex flex-col gap-7">
+            <div className="hero-in flex flex-col gap-7">
               <h1 className="text-balance text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl">
                 Tu Instagram responde{" "}
                 <span className="whitespace-nowrap">
@@ -101,7 +103,9 @@ export default function Home() {
               </div>
             </div>
 
-            <HeroInstagram />
+            <div className="hero-in hero-in-late min-w-0">
+              <HeroInstagram />
+            </div>
           </div>
         </section>
 
@@ -110,18 +114,22 @@ export default function Home() {
 
         <section id="como-funciona" className="scroll-mt-16 border-t border-line">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
-            <div className="flex max-w-3xl flex-col gap-4">
+            <div data-reveal className="flex max-w-3xl flex-col gap-4">
               <h2 className={sectionTitle}>De cero a respondiendo DMs, paso a paso.</h2>
               <p className="text-lg leading-relaxed text-muted">Así se crea un bot en tu panel, botón por botón.</p>
             </div>
-            <BotWalkthrough />
-            <SoftCta />
+            <div data-reveal>
+              <BotWalkthrough />
+            </div>
+            <div data-reveal>
+              <SoftCta />
+            </div>
           </div>
         </section>
 
         <section className="relative overflow-hidden">
           <Particles color="#c8f03a" quantity={90} />
-          <div className="relative mx-auto w-full max-w-5xl px-4 py-24 lg:py-40">
+          <div data-reveal className="relative mx-auto w-full max-w-5xl px-4 py-24 lg:py-40">
             <TaglineReveal text="Tu cliente pregunta a medianoche. Tu bot le responde con tus precios. Tú sigues durmiendo." />
           </div>
         </section>
@@ -132,8 +140,8 @@ export default function Home() {
 
         <section id="preguntas" className="scroll-mt-16 border-t border-line">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_1.5fr] lg:py-28">
-            <h2 className={sectionTitle}>¿Dudas? Aquí van las respuestas.</h2>
-            <div className="flex flex-col gap-3">
+            <h2 data-reveal className={sectionTitle}>¿Dudas? Aquí van las respuestas.</h2>
+            <div data-reveal-group className="flex flex-col gap-3">
               {faqs.map((f) => (
                 <details key={f.q} className={`${card} group px-5 py-4`}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
@@ -148,7 +156,7 @@ export default function Home() {
         </section>
 
         <section className="px-4 pb-20">
-          <div className="mx-auto relative flex w-full max-w-6xl items-center justify-between gap-10 overflow-hidden rounded-3xl bg-lime p-8 text-ink sm:p-14 lg:p-20 [&_:focus-visible]:outline-ink">
+          <div data-reveal className="mx-auto relative flex w-full max-w-6xl items-center justify-between gap-10 overflow-hidden rounded-3xl bg-lime p-8 text-ink sm:p-14 lg:p-20 [&_:focus-visible]:outline-ink">
             <div className="dots-bg [--dot:rgb(10_10_10/0.14)]" />
             <Particles color="#0a0a0a" quantity={50} />
             <div className="relative flex flex-col items-start gap-8">
@@ -174,7 +182,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 text-sm text-muted sm:grid-cols-[2fr_1fr_1fr]">
+        <div data-reveal className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 text-sm text-muted sm:grid-cols-[2fr_1fr_1fr]">
           <div className="flex flex-col gap-3 text-white">
             <Logo />
             <p className="max-w-xs text-muted">Bots con IA que responden los mensajes directos de tu negocio en Instagram.</p>

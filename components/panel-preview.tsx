@@ -91,13 +91,13 @@ function Sidebar() {
 export function PanelPreview() {
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 pb-20 lg:pb-28">
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div data-reveal className="flex max-w-3xl flex-col gap-4">
         <h2 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">Todo lo que pasa en tus DMs, en un solo panel.</h2>
         <p className="text-lg leading-relaxed text-muted">
           Mira cuántos te escriben, a qué hora y quién les responde, y entra a contestar cuando quieras.
         </p>
       </div>
-      <figure className="flex flex-col gap-3">
+      <figure data-reveal className="flex flex-col gap-3">
         {/* A browser window at a fixed height that fades into the page, like a screenshot, instead of showing it all. */}
         <div className="h-[780px] overflow-hidden [mask-image:linear-gradient(#000_78%,transparent)] sm:h-[760px] lg:h-[780px]">
           <div role="group" aria-label="Vista del panel en un navegador, con datos de ejemplo" className="h-[900px] overflow-hidden rounded-t-2xl border border-line bg-ink text-white">
