@@ -78,7 +78,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
             status.ok ? "bg-lime/15 text-limetext" : "bg-red-950/40 text-red-300"
           }`}
         >
-          <Icon name={status.ok ? "check" : "alert"} className="mt-0.5" />
+          <Icon name={status.ok ? "check" : "alert"} className="mt-0.5 size-[18px]" />
           {status.text}
         </p>
       )}
@@ -152,7 +152,11 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
 
           {demo ? (
             <p className="text-sm text-muted">
-              Es la cuenta asignada a tu prueba: solo puedes verla, no editarla ni desconectarla, y no puedes conectar otra. Al quedarte con tu cuenta conectas la tuya en un minuto.
+              Es la cuenta asignada a tu prueba: solo puedes verla, no editarla ni desconectarla, y no puedes conectar otra.{" "}
+              <Link href="/dashboard/quedarme" className="font-medium text-limetext hover:underline">
+                Crea tu cuenta definitiva
+              </Link>{" "}
+              para conectar la tuya.
             </p>
           ) : (
             <a

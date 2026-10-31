@@ -7,7 +7,7 @@ import { Logo } from "@/components/ui";
 import { TimeZoneCookie } from "@/components/timezone-cookie";
 import { demoHoursLeft, isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
-import { convertDemo, signOut } from "./actions";
+import { signOut } from "./actions";
 import { SidebarNav } from "./sidebar-nav";
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
@@ -79,7 +79,23 @@ async function NavWithCounts({ horizontal }: { horizontal?: boolean }) {
 
 // The state of the thing the panel is for: is a bot answering right now?
 async function BotStatus() {
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  if (isDemoUser(user)) {
+    return (
+      <Link
+        href="/dashboard/bots"
+        className="flex items-center gap-3 rounded-2xl bg-raised p-3.5 transition hover:ring-1 hover:ring-line"
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-lime text-ink">
+          <Icon name="bot" className="size-5" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-semibold">Modo prueba</span>
+          <span className="truncate text-xs text-muted">Pruebas tus bots en el panel</span>
+        </span>
+      </Link>
+    );
+  }
   const { data: bots } = await supabase.from("bots").select("id, name, active");
   const active = bots?.filter((b) => b.active) ?? [];
   const on = active.length > 0;
@@ -105,20 +121,20 @@ async function BotStatus() {
   );
 }
 
-// Always in view, so nobody builds something here thinking it will stay.
+// Stays in view while scrolling, so nobody builds something here thinking it will stay.
 async function DemoNotice() {
   const { user } = await requireUser();
   if (!isDemoUser(user)) return null;
   const hours = demoHoursLeft(user);
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-raised px-4 py-2.5 text-sm lg:px-8">
-      <span className="rounded-md bg-lime px-2 py-0.5 text-xs font-semibold text-ink">Cuenta de prueba</span>
+    <div className="z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-raised px-4 py-2.5 text-sm lg:sticky lg:top-0 lg:px-8">
+      <span className="rounded-md bg-lime px-2 py-0.5 text-xs font-semibold text-ink">Modo prueba</span>
       <span className="text-muted">
-        {hours > 1 ? `Se elimina con todos sus datos en ${hours} horas.` : "Se elimina con todos sus datos muy pronto."}
+        {hours > 1 ? `Esta cuenta se elimina con todos sus datos en ${hours} horas.` : "Esta cuenta se elimina con todos sus datos muy pronto."}
       </span>
-      <form action={convertDemo}>
-        <SubmitButton className="font-medium text-limetext hover:underline">Quedarme con mi cuenta</SubmitButton>
-      </form>
+      <Link href="/dashboard/quedarme" className="font-medium text-limetext hover:underline">
+        Crear mi cuenta definitiva
+      </Link>
     </div>
   );
 }
@@ -129,10 +145,10 @@ async function UserCard() {
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-raised p-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-panel font-display text-lg font-semibold uppercase text-limetext ring-1 ring-line">
-        {(isDemoUser(user) ? "D" : email).slice(0, 1)}
+        {(isDemoUser(user) ? "P" : email).slice(0, 1)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold">{isDemoUser(user) ? "Demo" : email.split("@")[0]}</span>
+        <span className="truncate text-sm font-semibold">{isDemoUser(user) ? "Modo prueba" : email.split("@")[0]}</span>
         <span className="truncate text-xs text-muted">{email}</span>
       </span>
       <form action={signOut}>

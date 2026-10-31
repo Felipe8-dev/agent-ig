@@ -249,14 +249,20 @@ export async function setPassword(_prev: ActionState, formData: FormData): Promi
   return { ok: true };
 }
 
-// Turns a trial into a normal account on the same email: the bots stay, the mirror of the demo Instagram goes.
-export async function convertDemo() {
+// Turns a trial into a normal account on the same email: the password comes first, the bots stay, the mirror of the
+// demo Instagram goes, and the person continues with the guided setup.
+export async function convertDemo(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
   if (!isDemoUser(user)) redirect("/dashboard");
-  // Sessions from before the trial required an email have no address to keep.
-  if (user.is_anonymous) {
-    await supabase.auth.signOut();
-    redirect("/login?modo=registro");
+
+  const parsed = passwordSchema.safeParse({ password: formData.get("password"), confirm: formData.get("confirm") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const { error: passwordError } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (passwordError) {
+    if (passwordError.code === "weak_password") return { error: "Esa contraseña es muy débil. Usa una más larga o variada." };
+    console.error("[convertDemo] password", passwordError);
+    return { error: "No se pudo guardar la contraseña. Intenta de nuevo." };
   }
 
   const db = createAdminClient();
@@ -264,9 +270,12 @@ export async function convertDemo() {
   if (accountError) throw accountError;
 
   // A null value removes the key from app_metadata.
-  const { error } = await db.auth.admin.updateUserById(user.id, { app_metadata: { demo_expires_at: null } });
+  const { error } = await db.auth.admin.updateUserById(user.id, {
+    app_metadata: { demo_expires_at: null, has_password: true },
+  });
   if (error) throw error;
 
+  console.log("[demo] trial converted", user.id);
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard/empezar");
 }

@@ -3,6 +3,7 @@ import { BotBars, RhythmCard, SplitCard, TrendCard } from "@/components/charts";
 import { Icon, type IconName } from "@/components/icons";
 import { NavPending } from "@/components/nav-pending";
 import { btnPrimary } from "@/components/ui";
+import { isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
 import { ACTIVITY_DAYS, buildActivity } from "@/lib/activity";
 import { getTimeZone, startOfDay } from "@/lib/time";
@@ -43,7 +44,11 @@ export default async function Dashboard() {
   const activeCount = bots?.filter((b) => b.active).length ?? 0;
   const pending = pendingCount ?? 0;
   const disconnected = accounts?.filter((a) => a.needs_reconnect) ?? [];
-  const needsPassword = user.app_metadata?.has_password !== true;
+  const demo = isDemoUser(user);
+  // A trial has no password or Instagram of its own to set up; the bot it makes is only tried in the panel.
+  const needsPassword = !demo && user.app_metadata?.has_password !== true;
+  const needsSetup = !demo && activeCount === 0;
+  const needsFirstBot = demo && !bots?.length;
   const activity = buildActivity(messageRows ?? [], tz);
   const total = totalCount ?? 0;
   const botRows = (bots ?? []).map((b) => ({
@@ -54,8 +59,9 @@ export default async function Dashboard() {
   }));
 
   // The one finding of the screen, stated first.
-  const finding =
-    activeCount === 0
+  const finding = demo
+    ? "Estás en modo prueba: explora el panel y prueba tus bots en el celular de prueba."
+    : activeCount === 0
       ? "Tu bot todavía no está activo, así que nadie responde los DMs."
       : pending > 0
         ? `${pending} ${pending === 1 ? "conversación espera" : "conversaciones esperan"} tu respuesta.`
@@ -77,9 +83,15 @@ export default async function Dashboard() {
         </Link>
       </header>
 
-      {(activeCount === 0 || disconnected.length > 0 || needsPassword) && (
+      {(needsSetup || needsFirstBot || disconnected.length > 0 || needsPassword) && (
         <div className="flex flex-col gap-2">
-          {activeCount === 0 && (
+          {needsFirstBot && (
+            <Notice href="/dashboard/bot/nuevo" action="Crear bot" tone="accent" icon="spark">
+              <strong className="font-medium text-white">Crea tu primer bot de prueba.</strong> Cuéntale de un negocio y
+              chatea con él en el celular de prueba.
+            </Notice>
+          )}
+          {needsSetup && (
             <Notice href="/dashboard/empezar" action={accounts?.length ? "Continuar" : "Empezar"} tone="accent" icon="spark">
               <strong className="font-medium text-white">
                 {accounts?.length ? "Termina de configurar tu bot." : "Configura tu bot en 4 pasos."}
@@ -211,7 +223,7 @@ function Notice({
   const tint = tone === "danger" ? "text-red-400" : tone === "accent" ? "text-limetext" : "text-muted";
   const body = (
     <>
-      <Icon name={icon} className={`mt-0.5 ${tint}`} />
+      <Icon name={icon} className={`mt-0.5 size-[18px] ${tint}`} />
       <span className="min-w-0 flex-1 text-sm text-zinc-300">{children}</span>
       <span className={`shrink-0 text-sm font-medium ${tone === "danger" ? "text-red-300" : "text-white"}`}>
         {action} <Icon name="arrowRight" className="inline size-3.5 align-[-2px]" />

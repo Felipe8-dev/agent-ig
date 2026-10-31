@@ -467,8 +467,8 @@ export function BotForm({
                 <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
                 <span>
                   En la prueba tu bot se prueba en el celular. Para que responda DMs reales,{" "}
-                  <Link href="/dashboard/cuenta" className="font-medium text-limetext hover:underline">
-                    quédate con tu cuenta
+                  <Link href="/dashboard/quedarme" className="font-medium text-limetext hover:underline">
+                    crea tu cuenta definitiva
                   </Link>{" "}
                   y conecta tu Instagram.
                 </span>

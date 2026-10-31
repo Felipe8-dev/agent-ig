@@ -134,6 +134,7 @@ export async function claimTrial() {
   if (error) throw error;
 
   // If this fails the panel pages retry it, so the trial still starts.
-  await ensureDemoAccount(user.id);
+  const hasAccount = await ensureDemoAccount(user.id);
+  console.log("[demo] trial started", user.id, { hasAccount });
   return true;
 }
