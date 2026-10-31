@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Icon } from "./icons";
+import { BotBarsIllustration, RhythmIllustration, SplitIllustration, TrendIllustration, Icon } from "./icons";
 
 // Charts for the Dashboard, drawn in plain SVG/HTML from the panel's own numbers. Their shapes come from the Chubai
 // panels (area trend with a period switch, donut with the rate in the middle, labelled bars, bars with the name
@@ -89,11 +89,27 @@ export function Segmented<T extends string>({
 
 const W = 640;
 
+// What a chart shows until it has data: a drawing of that chart and one short line.
+function EmptyChart({ title, text, drawing, className }: { title: string; text: string; drawing: React.ReactNode; className?: string }) {
+  return (
+    <ChartPanel title={title} className={className}>
+      <div className="flex flex-col items-center gap-3 py-8 text-center">
+        {drawing}
+        <p className="text-sm text-muted">{text}</p>
+      </div>
+    </ChartPanel>
+  );
+}
+
 export function TrendCard({ labels, received, sent }: { labels: string[]; received: number[]; sent: number[] }) {
   const [days, setDays] = useState<"7" | "14" | "30">("14");
   const [metric, setMetric] = useState<"received" | "sent">("received");
   const [hover, setHover] = useState<number | null>(null);
   const gradient = useId();
+
+  if (sum(received) + sum(sent) === 0) {
+    return <EmptyChart title="Actividad" text="Aún no hay mensajes." drawing={<TrendIllustration />} />;
+  }
 
   const span = Number(days);
   const n = labels.length;
@@ -281,6 +297,11 @@ export function TrendCard({ labels, received, sent }: { labels: string[]; receiv
 export function RhythmCard({ byHour, byWeekday }: { byHour: number[]; byWeekday: number[] }) {
   const [view, setView] = useState<"hour" | "weekday">("hour");
   const [hover, setHover] = useState<number | null>(null);
+
+  if (sum(byHour) + sum(byWeekday) === 0) {
+    return <EmptyChart title="¿Cuándo te escriben?" text="Aún nadie te ha escrito." drawing={<RhythmIllustration />} />;
+  }
+
   const values = view === "hour" ? byHour : byWeekday;
   const labels = view === "hour" ? byHour.map((_, i) => `${i}h`) : ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
   const long =
@@ -418,6 +439,9 @@ export function RhythmCard({ byHour, byWeekday }: { byHour: number[]; byWeekday:
 
 export function SplitCard({ bot, owner }: { bot: number; owner: number }) {
   const total = bot + owner;
+  if (total === 0) {
+    return <EmptyChart title="Quién responde" text="Aún no hay respuestas." drawing={<SplitIllustration />} />;
+  }
   const parts = [
     { label: "Bot", value: bot, tone: "text-limetext", dot: "bg-lime" },
     { label: "Tú (a mano)", value: owner, tone: "text-zinc-400", dot: "bg-zinc-400" },
@@ -512,6 +536,10 @@ export function SplitCard({ bot, owner }: { bot: number; owner: number }) {
 // Ranking: horizontal bars with the name inside and the figure on the right; only the first is in lime.
 
 export function BotBars({ rows }: { rows: { id: string; name: string; value: number; href: string }[] }) {
+  if (rows.every((r) => r.value === 0)) {
+    return <EmptyChart title="Conversaciones por bot" text="Aún no hay conversaciones." drawing={<BotBarsIllustration />} />;
+  }
+
   const sorted = [...rows].sort((a, b) => b.value - a.value);
   const max = Math.max(1, ...sorted.map((r) => r.value));
   return (

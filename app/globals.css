@@ -16,6 +16,10 @@
   --color-onlime: #0a0a0a;
   /* lime used as text or a thin line: the same colour here, a darker green on light surfaces */
   --color-limetext: #c8f03a;
+  /* the drawings of empty states: raised and line vanish on the light panel, so they get tones of their own */
+  --color-art: #262626;
+  --color-artline: #3a3a3a;
+  --color-artdark: #0a0a0a;
 }
 
 @theme inline {
@@ -51,6 +55,9 @@ h3 {
   --color-muted: #5f6e84;
   --color-limetext: #5f9400;
   --color-onlime: #0b1524;
+  --color-art: #c3ccd8;
+  --color-artline: #94a2b5;
+  --color-artdark: #0b1524;
   /* the dark theme writes text-white, text-zinc-* and the tinted reds directly: flip them here */
   --color-white: #0b1524;
   --color-zinc-100: #0b1524;
@@ -78,6 +85,9 @@ h3 {
     --color-muted: #5f6e84;
     --color-limetext: #5f9400;
     --color-onlime: #0b1524;
+    --color-art: #c3ccd8;
+    --color-artline: #94a2b5;
+    --color-artdark: #0b1524;
     --color-white: #0b1524;
     --color-zinc-100: #0b1524;
     --color-zinc-200: #162133;

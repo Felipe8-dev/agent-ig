@@ -72,10 +72,10 @@ export function Icon({ name, className = "size-[18px]" }: { name: IconName; clas
 export function InboxIllustration({ className = "h-28 w-auto" }: { className?: string }) {
   return (
     <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
-      <rect x="8" y="10" width="92" height="40" rx="12" className="fill-raised" />
-      <rect x="22" y="23" width="52" height="5" rx="2.5" className="fill-line" />
-      <rect x="22" y="33" width="34" height="5" rx="2.5" className="fill-line" />
-      <path d="M26 50v10l12-10Z" className="fill-raised" />
+      <rect x="8" y="10" width="92" height="40" rx="12" className="fill-art" />
+      <rect x="22" y="23" width="52" height="5" rx="2.5" className="fill-artline" />
+      <rect x="22" y="33" width="34" height="5" rx="2.5" className="fill-artline" />
+      <path d="M26 50v10l12-10Z" className="fill-art" />
       <rect x="60" y="58" width="92" height="40" rx="12" className="fill-lime" />
       <rect x="76" y="71" width="52" height="5" rx="2.5" className="fill-onlime" opacity=".55" />
       <rect x="76" y="81" width="30" height="5" rx="2.5" className="fill-onlime" opacity=".55" />
@@ -87,14 +87,14 @@ export function InboxIllustration({ className = "h-28 w-auto" }: { className?: s
 export function BotsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
   return (
     <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
-      <rect x="36" y="30" width="88" height="62" rx="16" className="fill-raised" />
-      <rect x="77" y="12" width="6" height="18" rx="3" className="fill-line" />
+      <rect x="36" y="30" width="88" height="62" rx="16" className="fill-art" />
+      <rect x="77" y="12" width="6" height="18" rx="3" className="fill-artline" />
       <circle cx="80" cy="12" r="6" className="fill-lime" />
-      <circle cx="60" cy="58" r="8" className="fill-ink" />
-      <circle cx="100" cy="58" r="8" className="fill-ink" />
+      <circle cx="60" cy="58" r="8" className="fill-artdark" />
+      <circle cx="100" cy="58" r="8" className="fill-artdark" />
       <circle cx="62" cy="58" r="3" className="fill-lime" />
       <circle cx="102" cy="58" r="3" className="fill-lime" />
-      <rect x="64" y="76" width="32" height="4" rx="2" className="fill-line" />
+      <rect x="64" y="76" width="32" height="4" rx="2" className="fill-artline" />
     </svg>
   );
 }
@@ -102,9 +102,9 @@ export function BotsIllustration({ className = "h-28 w-auto" }: { className?: st
 export function TagsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
   return (
     <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
-      <path d="M56 32h26a8 8 0 0 1 5.7 2.3l32 32a8 8 0 0 1 0 11.4l-26 26a8 8 0 0 1-11.4 0l-32-32A8 8 0 0 1 48 64V40a8 8 0 0 1 8-8Z" className="fill-raised" transform="rotate(-14 80 60) translate(14 -10)" />
+      <path d="M56 32h26a8 8 0 0 1 5.7 2.3l32 32a8 8 0 0 1 0 11.4l-26 26a8 8 0 0 1-11.4 0l-32-32A8 8 0 0 1 48 64V40a8 8 0 0 1 8-8Z" className="fill-art" transform="rotate(-14 80 60) translate(14 -10)" />
       <path d="M56 32h26a8 8 0 0 1 5.7 2.3l32 32a8 8 0 0 1 0 11.4l-26 26a8 8 0 0 1-11.4 0l-32-32A8 8 0 0 1 48 64V40a8 8 0 0 1 8-8Z" className="fill-lime" />
-      <circle cx="66" cy="48" r="6" className="fill-ink" />
+      <circle cx="66" cy="48" r="6" className="fill-artdark" />
       <rect x="80" y="62" width="24" height="5" rx="2.5" className="fill-onlime" opacity=".55" transform="rotate(45 92 64)" />
     </svg>
   );
@@ -113,10 +113,10 @@ export function TagsIllustration({ className = "h-28 w-auto" }: { className?: st
 export function ContactsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
   return (
     <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
-      <circle cx="44" cy="44" r="14" className="fill-raised" />
-      <path d="M18 92a26 26 0 0 1 52 0Z" className="fill-raised" />
-      <circle cx="116" cy="44" r="14" className="fill-raised" />
-      <path d="M90 92a26 26 0 0 1 52 0Z" className="fill-raised" />
+      <circle cx="44" cy="44" r="14" className="fill-art" />
+      <path d="M18 92a26 26 0 0 1 52 0Z" className="fill-art" />
+      <circle cx="116" cy="44" r="14" className="fill-art" />
+      <path d="M90 92a26 26 0 0 1 52 0Z" className="fill-art" />
       <circle cx="80" cy="36" r="18" className="fill-lime" />
       <path d="M46 98a34 34 0 0 1 68 0Z" className="fill-lime" />
       <circle cx="74" cy="34" r="2.5" className="fill-onlime" />
@@ -125,16 +125,47 @@ export function ContactsIllustration({ className = "h-28 w-auto" }: { className?
   );
 }
 
-export function ChartsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
+export function TrendIllustration({ className = "h-24 w-auto" }: { className?: string }) {
   return (
     <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
-      <rect x="20" y="98" width="120" height="4" rx="2" className="fill-line" />
-      <rect x="30" y="66" width="20" height="28" rx="5" className="fill-raised" />
-      <rect x="58" y="48" width="20" height="46" rx="5" className="fill-raised" />
-      <rect x="86" y="56" width="20" height="38" rx="5" className="fill-raised" />
-      <rect x="114" y="28" width="20" height="66" rx="5" className="fill-lime" />
-      <path d="M40 52 68 32l28 8 28-26" className="stroke-line" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="124" cy="14" r="6" className="fill-lime" />
+      <rect x="20" y="98" width="120" height="4" rx="2" className="fill-artline" />
+      <path d="M24 88 56 58l26 14 54-50v76H24Z" className="fill-art" />
+      <path d="m24 88 32-30 26 14 54-50" className="stroke-lime" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="136" cy="22" r="7" className="fill-lime" />
+    </svg>
+  );
+}
+
+export function RhythmIllustration({ className = "h-24 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <rect x="20" y="98" width="120" height="4" rx="2" className="fill-artline" />
+      <rect x="30" y="68" width="20" height="26" rx="5" className="fill-art" />
+      <rect x="58" y="44" width="20" height="50" rx="5" className="fill-art" />
+      <rect x="86" y="20" width="20" height="74" rx="5" className="fill-lime" />
+      <rect x="114" y="56" width="20" height="38" rx="5" className="fill-art" />
+    </svg>
+  );
+}
+
+export function SplitIllustration({ className = "h-24 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <circle cx="80" cy="56" r="38" strokeWidth="18" className="stroke-art" />
+      <path d="M80 18a38 38 0 0 1 33 57" strokeWidth="18" className="stroke-lime" />
+    </svg>
+  );
+}
+
+export function BotBarsIllustration({ className = "h-24 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <circle cx="30" cy="30" r="10" className="fill-lime" />
+      <rect x="48" y="23" width="92" height="14" rx="7" className="fill-lime" />
+      <circle cx="30" cy="56" r="10" className="fill-artline" />
+      <rect x="48" y="49" width="62" height="14" rx="7" className="fill-art" />
+      <circle cx="30" cy="82" r="10" className="fill-artline" />
+      <rect x="48" y="75" width="38" height="14" rx="7" className="fill-art" />
     </svg>
   );
 }
