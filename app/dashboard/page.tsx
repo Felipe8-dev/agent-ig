@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BotBars, RhythmCard, SplitCard, TrendCard } from "@/components/charts";
-import { Icon, type IconName } from "@/components/icons";
+import { ChartsIllustration, Icon, type IconName } from "@/components/icons";
 import { NavPending } from "@/components/nav-pending";
 import { btnPrimary } from "@/components/ui";
 import { isDemoUser } from "@/lib/demo";
@@ -152,14 +152,30 @@ export default async function Dashboard() {
         />
       </section>
 
-      <TrendCard labels={activity.labels} received={activity.received} sent={activity.sent} />
+      {messageRows?.length ? (
+        <>
+          <TrendCard labels={activity.labels} received={activity.received} sent={activity.sent} />
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <RhythmCard byHour={activity.byHour} byWeekday={activity.byWeekday} />
-        <SplitCard bot={activity.bot} owner={activity.owner} />
-      </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            <RhythmCard byHour={activity.byHour} byWeekday={activity.byWeekday} />
+            <SplitCard bot={activity.bot} owner={activity.owner} />
+          </div>
 
-      {botRows.length > 0 && <BotBars rows={botRows} />}
+          {botRows.length > 0 && <BotBars rows={botRows} />}
+        </>
+      ) : (
+        <section className="flex flex-col items-center gap-5 rounded-2xl bg-panel px-6 py-14 text-center">
+          <ChartsIllustration />
+          <div className="flex max-w-md flex-col gap-1">
+            <h2 className="text-lg font-semibold">Aún no hay datos para las gráficas</h2>
+            <p className="text-sm text-muted">
+              {demo
+                ? "Se llenan con los mensajes reales de Instagram, y en modo prueba tu bot solo se prueba en el panel. Con tu cuenta definitiva verás aquí la actividad, los horarios y quién responde."
+                : "Cuando tus clientes te escriban por Instagram, aquí verás la actividad, los horarios con más mensajes y quién responde."}
+            </p>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

@@ -99,6 +99,46 @@ export function BotsIllustration({ className = "h-28 w-auto" }: { className?: st
   );
 }
 
+export function TagsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <path d="M56 32h26a8 8 0 0 1 5.7 2.3l32 32a8 8 0 0 1 0 11.4l-26 26a8 8 0 0 1-11.4 0l-32-32A8 8 0 0 1 48 64V40a8 8 0 0 1 8-8Z" className="fill-raised" transform="rotate(-14 80 60) translate(14 -10)" />
+      <path d="M56 32h26a8 8 0 0 1 5.7 2.3l32 32a8 8 0 0 1 0 11.4l-26 26a8 8 0 0 1-11.4 0l-32-32A8 8 0 0 1 48 64V40a8 8 0 0 1 8-8Z" className="fill-lime" />
+      <circle cx="66" cy="48" r="6" className="fill-ink" />
+      <rect x="80" y="62" width="24" height="5" rx="2.5" className="fill-onlime" opacity=".55" transform="rotate(45 92 64)" />
+    </svg>
+  );
+}
+
+export function ContactsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <circle cx="44" cy="44" r="14" className="fill-raised" />
+      <path d="M18 92a26 26 0 0 1 52 0Z" className="fill-raised" />
+      <circle cx="116" cy="44" r="14" className="fill-raised" />
+      <path d="M90 92a26 26 0 0 1 52 0Z" className="fill-raised" />
+      <circle cx="80" cy="36" r="18" className="fill-lime" />
+      <path d="M46 98a34 34 0 0 1 68 0Z" className="fill-lime" />
+      <circle cx="74" cy="34" r="2.5" className="fill-onlime" />
+      <circle cx="86" cy="34" r="2.5" className="fill-onlime" />
+    </svg>
+  );
+}
+
+export function ChartsIllustration({ className = "h-28 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 112" className={className} fill="none" aria-hidden>
+      <rect x="20" y="98" width="120" height="4" rx="2" className="fill-line" />
+      <rect x="30" y="66" width="20" height="28" rx="5" className="fill-raised" />
+      <rect x="58" y="48" width="20" height="46" rx="5" className="fill-raised" />
+      <rect x="86" y="56" width="20" height="38" rx="5" className="fill-raised" />
+      <rect x="114" y="28" width="20" height="66" rx="5" className="fill-lime" />
+      <path d="M40 52 68 32l28 8 28-26" className="stroke-line" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="124" cy="14" r="6" className="fill-lime" />
+    </svg>
+  );
+}
+
 // A PDF drawn as a file: a page with its corner folded, lines of text and the red PDF label. It stands for a document
 // that can be downloaded.
 export function PdfIllustration({ className = "h-20 w-auto" }: { className?: string }) {

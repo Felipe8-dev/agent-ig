@@ -132,11 +132,26 @@ export function DataTable<T>({
 }
 
 // The title and hint of an empty table, in the same shape everywhere.
-export function EmptyRows({ title, hint }: { title: string; hint?: React.ReactNode }) {
+export function EmptyRows({
+  title,
+  hint,
+  illustration,
+  action,
+}: {
+  title: string;
+  hint?: React.ReactNode;
+  /** A drawing for a list that has nothing yet; a search with no matches goes without it. */
+  illustration?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
-    <>
-      <p className="font-medium">{title}</p>
-      {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
-    </>
+    <div className="flex flex-col items-center gap-4">
+      {illustration}
+      <div>
+        <p className="font-medium">{title}</p>
+        {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
+      </div>
+      {action}
+    </div>
   );
 }

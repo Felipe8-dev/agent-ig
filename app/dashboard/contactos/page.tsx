@@ -5,6 +5,7 @@ import { RefreshOnce } from "@/components/refresh-once";
 import { SearchField, TablePanel } from "@/components/table-panel";
 import { customerName, isPaused } from "@/lib/conversations";
 import { profileIsStale, syncStaleProfiles } from "@/lib/customer-profiles";
+import { isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
 import { loadTagLibrary } from "@/lib/tags";
 import { formatRelative, getTimeZone } from "@/lib/time";
@@ -29,7 +30,7 @@ export default async function ContactsPage(props: PageProps<"/dashboard/contacto
   const page = Math.max(1, Math.floor(Number(typeof sp.p === "string" ? sp.p : 1)) || 1);
   const from = (page - 1) * size;
 
-  const [{ supabase }, tz] = await Promise.all([requireUser(), getTimeZone()]);
+  const [{ supabase, user }, tz] = await Promise.all([requireUser(), getTimeZone()]);
 
   let query = supabase
     .from("conversations")
@@ -84,7 +85,7 @@ export default async function ContactsPage(props: PageProps<"/dashboard/contacto
         }
         footer={<Pager sizes={SIZES} size={size} page={page} total={total} shown={rows.length} href={(s, p) => href(q, s, p)} />}
       >
-        <ContactsTable rows={rows} tags={library.tags} folders={library.folders} search={Boolean(q)} />
+        <ContactsTable rows={rows} tags={library.tags} folders={library.folders} search={Boolean(q)} demo={isDemoUser(user)} />
       </TablePanel>
     </main>
   );

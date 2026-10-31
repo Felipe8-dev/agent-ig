@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Dialog } from "@/components/dialog";
 import { Dropdown } from "@/components/dropdown";
-import { Icon } from "@/components/icons";
+import { Icon, TagsIllustration } from "@/components/icons";
 import { PopMenu, type MenuItem } from "@/components/pop-menu";
 import { Spinner } from "@/components/spinner";
 import { DataTable, EmptyRows, type Column } from "@/components/data-table";
@@ -287,8 +287,16 @@ export function TagsBoard({
                 needle
                   ? "Prueba con otra palabra."
                   : tags.length === 0
-                    ? "Crea la primera con el botón Nueva etiqueta."
+                    ? "Sirven para ordenar tus conversaciones y contactos, por ejemplo: pedido, cliente VIP o reclamo."
                     : "Quita el filtro de carpeta o crea una etiqueta nueva."
+              }
+              illustration={!needle && tags.length === 0 ? <TagsIllustration /> : undefined}
+              action={
+                !needle && tags.length === 0 ? (
+                  <button type="button" onClick={() => setModal({ type: "newTag" })} className={btnPrimary}>
+                    Crear mi primera etiqueta
+                  </button>
+                ) : undefined
               }
             />
           }

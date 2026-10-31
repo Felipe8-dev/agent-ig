@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { DataTable, EmptyRows, type Column } from "@/components/data-table";
 import { Dialog } from "@/components/dialog";
 import { Dropdown } from "@/components/dropdown";
-import { Icon } from "@/components/icons";
+import { ContactsIllustration, Icon } from "@/components/icons";
 import { Spinner } from "@/components/spinner";
 import { Avatar, btnPrimary, btnSecondary } from "@/components/ui";
 import type { TagFolder, TagItem } from "@/lib/tags";
@@ -36,12 +36,15 @@ export function ContactsTable({
   tags,
   folders,
   search,
+  demo,
 }: {
   rows: ContactRow[];
   tags: TagItem[];
   folders: TagFolder[];
   /** Whether the list is filtered by a search (changes the empty message). */
   search: boolean;
+  /** Trial accounts receive no real DMs, so the empty message says so. */
+  demo: boolean;
 }) {
   const sheet = useContactSheet();
   const [picked, setPicked] = useState<string[]>([]);
@@ -159,7 +162,14 @@ export function ContactsTable({
         empty={
           <EmptyRows
             title={search ? "Ningún contacto coincide" : "Aún no tienes contactos"}
-            hint={search ? "Prueba con otro nombre o @usuario." : "Cuando alguien escriba a tu cuenta de Instagram aparecerá aquí."}
+            hint={
+              search
+                ? "Prueba con otro nombre o @usuario."
+                : demo
+                  ? "Con tu cuenta definitiva, cada persona que le escriba a tu Instagram aparecerá aquí."
+                  : "Cuando alguien escriba a tu cuenta de Instagram aparecerá aquí."
+            }
+            illustration={search ? undefined : <ContactsIllustration />}
           />
         }
       />
