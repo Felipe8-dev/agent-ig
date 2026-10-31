@@ -23,18 +23,21 @@ function Stamp({ children, end }: { children: React.ReactNode; end?: boolean }) 
 
 export function CapabilityStrip() {
   const items = [
-    { icon: <BusinessIcon />, text: "Cuentas de Instagram Empresa" },
-    { icon: <FreeAiIcon />, text: "Modelo de IA gratis incluido" },
-    { icon: <ProvidersIcon />, text: "OpenAI, Claude y Gemini con tu API key" },
-    { icon: <VoiceIcon />, text: "Entiende notas de voz" },
+    { icon: <BusinessIcon />, title: "Hecho para Instagram", body: "Conecta tu cuenta de Empresa en menos de un minuto." },
+    { icon: <FreeAiIcon />, title: "IA gratis incluida", body: "Empieza con Groq, sin API key y sin pagar nada." },
+    { icon: <ProvidersIcon />, title: "O usa tu IA favorita", body: "ChatGPT, Claude o Gemini con tu API key. Le pagas directo a ellos." },
+    { icon: <VoiceIcon />, title: "Entiende notas de voz", body: "Si te mandan un audio, lo transcribe y responde." },
   ];
   return (
     <section aria-label="Lo esencial" className="border-b border-line">
-      <ul className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-x-8 gap-y-7 px-4 py-10 text-base font-medium sm:grid-cols-2 lg:grid-cols-4 lg:py-12">
+      <ul className="mx-auto grid w-full max-w-6xl gap-px overflow-hidden bg-line sm:grid-cols-2 lg:grid-cols-4">
         {items.map((item) => (
-          <li key={item.text} className="flex items-center gap-4 text-limetext">
+          <li key={item.title} className="flex flex-col gap-5 bg-ink px-4 py-9 lg:px-7 lg:py-11">
             {item.icon}
-            <span className="text-balance text-white">{item.text}</span>
+            <div className="flex flex-col gap-1.5">
+              <h2 className="text-xl font-semibold">{item.title}</h2>
+              <p className="text-sm leading-relaxed text-muted">{item.body}</p>
+            </div>
           </li>
         ))}
       </ul>

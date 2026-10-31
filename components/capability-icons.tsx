@@ -1,74 +1,76 @@
-// Small looping drawings for the strip under the hero, one per promise. The motion lives in globals.css (.cap-*).
-function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <svg viewBox="0 0 48 48" className="cap-icon size-14 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {children}
-    </svg>
-  );
-}
+import { ClaudeLogo, GeminiLogo, GroqLogo, InstagramLogo, OpenAiLogo } from "./brand-logos";
 
-// An Instagram-style camera with its "verified business" tick popping in.
+// Looping drawings for the strip under the hero, one per promise. The motion lives in globals.css (.cap-*).
+
+// The real Instagram mark with a verified-business tick popping in.
 export function BusinessIcon() {
   return (
-    <Frame>
-      <rect x="7" y="9" width="30" height="30" rx="9" />
-      <circle cx="22" cy="24" r="7" className="cap-lens" />
-      <circle cx="30.5" cy="15.5" r="1.6" fill="currentColor" stroke="none" />
-      <g className="cap-badge">
-        <circle cx="37" cy="37" r="8" fill="currentColor" stroke="none" />
-        <path d="m33.5 37 2.5 2.5 4.5-5" className="stroke-ink" strokeWidth="2.2" />
-      </g>
-    </Frame>
+    <span className="relative block size-14">
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <linearGradient id="cap-ig" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#feda75" />
+          <stop offset=".3" stopColor="#fa7e1e" />
+          <stop offset=".6" stopColor="#d62976" />
+          <stop offset="1" stopColor="#4f5bd5" />
+        </linearGradient>
+      </svg>
+      <InstagramLogo className="cap-lift size-14 [fill:url(#cap-ig)]" />
+      <span className="cap-badge absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-lime text-ink ring-4 ring-ink">
+        <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="m3.500 8.500 3 3 6-7" />
+        </svg>
+      </span>
+    </span>
   );
 }
 
-// A chip with a spark in the middle and current running through its pins.
+// Groq, the free model, with a soft pulse showing it is already on.
 export function FreeAiIcon() {
   return (
-    <Frame>
-      <rect x="12" y="12" width="24" height="24" rx="6" />
-      {[17, 24, 31].map((p, i) => (
-        <g key={p} className={`cap-pin cap-pin-${i}`}>
-          <path d={`M${p} 12V6M${p} 42v-6`} />
-          <path d={`M12 ${p}H6M42 ${p}h-6`} />
-        </g>
-      ))}
-      <path d="M24 17c.8 4.200 2.800 6.200 7 7-4.200.8-6.200 2.800-7 7-.8-4.200-2.800-6.200-7-7 4.200-.8 6.200-2.800 7-7Z" fill="currentColor" stroke="none" className="cap-spark" />
-    </Frame>
+    <span className="relative grid size-14 place-items-center rounded-2xl bg-[#f55036]">
+      <span className="cap-ping absolute inset-0 rounded-2xl bg-[#f55036]" />
+      <GroqLogo className="relative size-8 text-white" />
+    </span>
   );
 }
 
-// A key with the three other providers circling it.
+// The providers you can bring a key for, taking turns.
 export function ProvidersIcon() {
+  const logos = [
+    { name: "OpenAI", el: <OpenAiLogo className="size-7 text-white" />, bg: "bg-[#10a37f]" },
+    { name: "Claude", el: <ClaudeLogo className="size-7 text-white" />, bg: "bg-[#d97757]" },
+    { name: "Gemini", el: <GeminiLogo className="size-7 text-white" />, bg: "bg-[#4285f4]" },
+  ];
   return (
-    <Frame>
-      <g className="cap-orbit">
-        <circle cx="24" cy="24" r="20" strokeDasharray="3 6" opacity=".45" strokeWidth="1.8" />
-        <circle cx="24" cy="4" r="3.4" fill="currentColor" stroke="none" />
-        <circle cx="41.300" cy="34" r="3.4" fill="currentColor" stroke="none" />
-        <circle cx="6.700" cy="34" r="3.4" fill="currentColor" stroke="none" />
-      </g>
-      <g className="cap-key">
-        <circle cx="18.500" cy="24" r="5" />
-        <path d="M23.500 24H34m-3.500 0v4M34 24v3" />
-      </g>
-    </Frame>
+    <span className="flex gap-2">
+      {logos.map((l, i) => (
+        <span
+          key={l.name}
+          title={l.name}
+          className={`cap-hop cap-hop-${i} grid size-14 place-items-center rounded-2xl ${l.bg}`}
+        >
+          {l.el}
+        </span>
+      ))}
+    </span>
   );
 }
 
 // A voice note playing.
 export function VoiceIcon() {
   return (
-    <Frame>
-      {[
-        [6, 8],
-        [15, 18],
-        [24, 28],
-        [33, 18],
-        [42, 8],
-      ].map(([x, h], i) => (
-        <path key={x} d={`M${x} ${24 - h / 2 - 3}v${h + 6}`} strokeWidth="4" className={`cap-bar cap-bar-${i}`} />
-      ))}
-    </Frame>
+    <span className="grid size-14 place-items-center rounded-2xl bg-lime text-ink">
+      <svg viewBox="0 0 48 48" className="cap-icon size-10" fill="none" stroke="currentColor" strokeWidth="4.500" strokeLinecap="round" aria-hidden>
+        {[
+          [8, 8],
+          [16, 18],
+          [24, 28],
+          [32, 18],
+          [40, 8],
+        ].map(([x, h], i) => (
+          <path key={x} d={`M${x} ${24 - h / 2}v${h}`} className={`cap-bar cap-bar-${i}`} />
+        ))}
+      </svg>
+    </span>
   );
 }
