@@ -1,3 +1,4 @@
+import { BusinessIcon, FreeAiIcon, ProvidersIcon, VoiceIcon } from "./capability-icons";
 import { DemoButton } from "./demo-button";
 import { Icon, PdfIllustration } from "./icons";
 import { Robot } from "./robot";
@@ -21,14 +22,19 @@ function Stamp({ children, end }: { children: React.ReactNode; end?: boolean }) 
 }
 
 export function CapabilityStrip() {
-  const items = ["Cuentas de Instagram Empresa", "Modelo de IA gratis incluido", "OpenAI, Claude y Gemini con tu API key", "Entiende notas de voz"];
+  const items = [
+    { icon: <BusinessIcon />, text: "Cuentas de Instagram Empresa" },
+    { icon: <FreeAiIcon />, text: "Modelo de IA gratis incluido" },
+    { icon: <ProvidersIcon />, text: "OpenAI, Claude y Gemini con tu API key" },
+    { icon: <VoiceIcon />, text: "Entiende notas de voz" },
+  ];
   return (
     <section aria-label="Lo esencial" className="border-b border-line">
-      <ul className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-4 px-4 py-7 text-sm font-medium lg:grid-cols-4">
+      <ul className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-x-8 gap-y-7 px-4 py-10 text-base font-medium sm:grid-cols-2 lg:grid-cols-4 lg:py-12">
         {items.map((item) => (
-          <li key={item} className="flex items-start gap-2.5">
-            <Icon name="check" className="mt-0.5 size-4 text-limetext" />
-            {item}
+          <li key={item.text} className="flex items-center gap-4 text-limetext">
+            {item.icon}
+            <span className="text-balance text-white">{item.text}</span>
           </li>
         ))}
       </ul>
