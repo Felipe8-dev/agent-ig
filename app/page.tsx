@@ -4,6 +4,7 @@ import { HeroInstagram } from "@/components/hero-instagram";
 import { HeroScene } from "@/components/hero-scene";
 import { NavSurface } from "@/components/nav-surface";
 import { BotMascot, Businesses, CapabilityStrip, Features, PanelPreview, Problem, SoftCta, sectionTitle } from "@/components/landing-sections";
+import { Particles } from "@/components/particles";
 import { TaglineReveal } from "@/components/tagline-reveal";
 import { Logo, btnPrimary, card } from "@/components/ui";
 
@@ -84,8 +85,10 @@ export default function Home() {
 
       <main className="flex flex-1 flex-col">
         {/* Everything here sits on the lime, so text and focus rings switch to ink. */}
-        <section id="inicio" className="overflow-hidden bg-lime text-ink [&_:focus-visible]:outline-ink">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-14 pt-24 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-28">
+        <section id="inicio" className="relative overflow-hidden bg-lime text-ink [&_:focus-visible]:outline-ink">
+          <div className="dots-bg [--dot:rgb(10_10_10/0.14)]" />
+          <Particles color="#0a0a0a" quantity={80} />
+          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-14 pt-24 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-28">
             <div className="flex flex-col gap-7">
               <h1 className="text-balance text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl">
                 Tu Instagram responde{" "}
@@ -100,7 +103,7 @@ export default function Home() {
               </p>
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap gap-3">
-                  <DemoButton className="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-base font-semibold text-lime transition hover:bg-zinc-800" />
+                  <DemoButton className="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-base font-semibold text-lime [--spark:#c8f03a]" />
                   <Link
                     href="/login?modo=registro"
                     className="inline-flex items-center justify-center rounded-xl border-2 border-ink px-6 py-3 text-base font-semibold text-ink transition hover:bg-ink/10"
@@ -145,8 +148,11 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-5xl px-4 py-24 lg:py-40">
-          <TaglineReveal text="Tu cliente pregunta a medianoche. Tu bot le responde con tus precios. Tú sigues durmiendo." />
+        <section className="relative overflow-hidden">
+          <Particles color="#c8f03a" quantity={90} />
+          <div className="relative mx-auto w-full max-w-5xl px-4 py-24 lg:py-40">
+            <TaglineReveal text="Tu cliente pregunta a medianoche. Tu bot le responde con tus precios. Tú sigues durmiendo." />
+          </div>
         </section>
 
         <PanelPreview />
@@ -171,14 +177,16 @@ export default function Home() {
         </section>
 
         <section className="px-4 pb-20">
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-10 rounded-3xl bg-lime p-8 text-ink sm:p-14 lg:p-20 [&_:focus-visible]:outline-ink">
-            <div className="flex flex-col items-start gap-8">
+          <div className="mx-auto relative flex w-full max-w-6xl items-center justify-between gap-10 overflow-hidden rounded-3xl bg-lime p-8 text-ink sm:p-14 lg:p-20 [&_:focus-visible]:outline-ink">
+            <div className="dots-bg [--dot:rgb(10_10_10/0.14)]" />
+            <Particles color="#0a0a0a" quantity={50} />
+            <div className="relative flex flex-col items-start gap-8">
             <h2 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight sm:text-7xl">
               Deja de perder ventas por responder tarde.
             </h2>
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap gap-3">
-                <DemoButton className="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-base font-semibold text-lime transition hover:bg-zinc-800" />
+                <DemoButton className="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-base font-semibold text-lime [--spark:#c8f03a]" />
                 <Link
                   href="/login?modo=registro"
                   className="inline-flex items-center justify-center rounded-xl border-2 border-ink px-6 py-3 text-base font-semibold text-ink transition hover:bg-ink/10"
@@ -189,7 +197,7 @@ export default function Home() {
               <p className="text-sm text-ink/75">Empezar es gratis con el modelo de IA incluido.</p>
             </div>
             </div>
-            <BotMascot className="hidden h-72 shrink-0 lg:block" />
+            <BotMascot className="relative hidden h-72 shrink-0 lg:block" />
           </div>
         </section>
       </main>

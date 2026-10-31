@@ -55,7 +55,8 @@ export function Problem() {
           <Stamp>Miércoles, 9:40 a. m.</Stamp>
           <Bubble from="client">Gracias, ya la pedí en otro lado.</Bubble>
         </article>
-        <article className="flex flex-col gap-3 rounded-3xl border border-lime/40 bg-panel p-6">
+        <article className="relative flex flex-col gap-3 overflow-hidden rounded-3xl border border-lime/20 bg-panel p-6">
+          <span className="border-beam" aria-hidden />
           <h3 className="mb-2 text-lg font-semibold text-limetext">Con AgentIG</h3>
           <Stamp>Martes, 11:42 p. m.</Stamp>
           <Bubble from="client">Hola, ¿tienen la torta de chocolate para el sábado?</Bubble>
@@ -93,8 +94,9 @@ export function PanelPreview() {
         </p>
       </div>
       <figure className="flex flex-col gap-3">
-        <div className="rounded-3xl bg-lime p-3 sm:p-6 lg:p-10">
-          <div aria-hidden className="flex overflow-hidden rounded-2xl bg-ink shadow-2xl shadow-black/30">
+        <div className="relative overflow-hidden rounded-3xl bg-lime p-3 sm:p-6 lg:p-10">
+          <div className="dots-bg [--dot:rgb(10_10_10/0.14)]" />
+          <div aria-hidden className="relative flex overflow-hidden rounded-2xl bg-ink shadow-2xl shadow-black/30">
             <div className="hidden w-48 shrink-0 flex-col gap-1 bg-panel p-4 md:flex">
               <span className="mb-4 flex items-center gap-2 text-sm font-semibold text-white">
                 <span className="size-5 rounded-md bg-lime" /> AgentIG
@@ -161,8 +163,9 @@ const WAVE = [8, 14, 22, 12, 26, 18, 30, 16, 24, 10, 20, 28, 14, 22, 8, 18, 26, 
 
 export function Features() {
   return (
-    <section id="funciones" className="scroll-mt-16 border-t border-line">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
+    <section id="funciones" className="relative scroll-mt-16 border-t border-line">
+      <div className="dots-bg [--dot:rgb(255_255_255/0.07)]" />
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
         <h2 className={`${sectionTitle} max-w-3xl`}>Un vendedor más en tu equipo, que nunca duerme.</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <FeatureCard wide title="Entiende notas de voz" body="Si un cliente manda un audio, el bot lo transcribe y responde a lo que preguntó.">
@@ -265,7 +268,7 @@ export function BotMascot({ className }: { className?: string }) {
 export function SoftCta() {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <DemoButton className={`${btnPrimary} px-6 py-3 text-base`} />
+      <DemoButton className={`${btnPrimary} px-6 py-3 text-base [--spark:#0a0a0a]`} />
       <span className="text-sm text-muted">Solo confirmas tu correo.</span>
     </div>
   );
