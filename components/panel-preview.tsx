@@ -1,4 +1,4 @@
-import { BotBars, RhythmCard, SplitCard, TrendCard } from "./charts";
+import { TrendCard } from "./charts";
 import { Icon, type IconName } from "./icons";
 import { Logo } from "./ui";
 
@@ -14,13 +14,6 @@ const WOBBLE = [3, -2, 5, 1, -4, 6, -1, 2, -3, 4];
 const LABELS = Array.from({ length: 60 }, (_, i) => dayLabel.format(FIRST_DAY + i * DAY_MS).replace(".", ""));
 const RECEIVED = LABELS.map((_, i) => Math.round((16 + i * 0.42 + WOBBLE[i % 10]) * (i % 7 === 3 ? 0.55 : 1)));
 const SENT = RECEIVED.map((n, i) => Math.max(0, n - (i % 6 === 0 ? 2 : 1)));
-const BY_HOUR = [6, 3, 1, 1, 0, 1, 3, 9, 21, 34, 42, 48, 57, 49, 38, 41, 52, 66, 78, 92, 104, 96, 71, 28];
-const BY_WEEKDAY = [118, 126, 134, 149, 187, 212, 93];
-const BOTS = [
-  { id: "1", name: "Dulce Hogar", value: 412, href: "/prueba" },
-  { id: "2", name: "Pedidos", value: 186, href: "/prueba" },
-  { id: "3", name: "Atención", value: 74, href: "/prueba" },
-];
 
 const NAV: { title: string; items: { label: string; icon: IconName; active?: boolean; pending?: number }[] }[] = [
   {
@@ -41,7 +34,7 @@ const FIGURES = [
   { label: "Chats de hoy", value: "38", hint: "con mensajes hoy" },
   { label: "En pausa", value: "2", hint: "los atiendes tú" },
   { label: "Bots activos", value: "3", hint: "de 3 bots" },
-  { label: "Atendidas", value: "99", unit: "%", hint: "de 672 chats", span: true },
+  { label: "Atendidas", value: "99", unit: "%", hint: "de 672 chats" },
 ];
 
 function Sidebar() {
@@ -100,22 +93,23 @@ export function PanelPreview() {
       <div className="flex max-w-3xl flex-col gap-4">
         <h2 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">Todo lo que pasa en tus DMs, en un solo panel.</h2>
         <p className="text-lg leading-relaxed text-muted">
-          Mira cuántos te escriben, a qué hora y quién les responde. Pasa el mouse por las gráficas: son las mismas de tu panel.
+          Mira cuántos te escriben, a qué hora y quién les responde, y entra a contestar cuando quieras.
         </p>
       </div>
       <figure className="flex flex-col gap-3">
-        <div className="relative overflow-hidden rounded-3xl bg-lime p-2 sm:p-5 lg:p-8">
+        {/* A fixed height: the window runs off the bottom edge, like a screenshot, instead of showing the whole page. */}
+        <div className="relative h-[640px] overflow-hidden rounded-3xl bg-lime px-2 pt-2 sm:h-[680px] sm:px-5 sm:pt-5 lg:h-[740px] lg:px-10 lg:pt-10">
           <div className="dots-bg [--dot:rgb(10_10_10/0.14)]" />
-          <div role="group" aria-label="Vista del panel con datos de ejemplo" className="relative overflow-hidden rounded-2xl bg-ink text-white shadow-2xl shadow-black/40">
+          <div role="group" aria-label="Vista del panel con datos de ejemplo" className="relative h-[900px] overflow-hidden rounded-t-2xl bg-ink text-white shadow-2xl shadow-black/40">
             <div aria-hidden className="flex items-center gap-2 border-b border-line bg-panel px-4 py-3">
               <span className="size-3 rounded-full bg-[#ff5f57]" />
               <span className="size-3 rounded-full bg-[#febc2e]" />
               <span className="size-3 rounded-full bg-[#28c840]" />
               <span className="ml-3 min-w-0 flex-1 truncate rounded-lg bg-raised px-3 py-1 text-xs text-muted sm:max-w-sm">agentig · Dashboard</span>
             </div>
-            <div className="flex">
+            <div className="flex h-full">
               <Sidebar />
-              <div className="flex min-w-0 flex-1 flex-col gap-8 p-4 sm:p-6 lg:p-8">
+              <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
                 <div className="flex flex-col gap-1.5">
                   <p className="font-display text-3xl font-semibold">Dashboard</p>
                   <p className="text-muted">3 conversaciones esperan tu respuesta.</p>
@@ -123,7 +117,7 @@ export function PanelPreview() {
 
                 <div className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-3 xl:grid-cols-5">
                   {FIGURES.map((f) => (
-                    <div key={f.label} className={`flex min-w-0 flex-col justify-between gap-2 rounded-xl p-3 ${f.span ? "col-span-2 xl:col-span-1" : ""}`}>
+                    <div key={f.label} className={`flex min-w-0 flex-col justify-between gap-2 rounded-xl p-3 ${f.label === "Atendidas" ? "hidden xl:flex" : f.label === "En pausa" || f.label === "Bots activos" ? "hidden sm:flex" : ""}`}>
                       <span className="truncate text-sm text-muted">{f.label}</span>
                       <span className="flex h-12 items-center">
                         <span className={`font-display text-5xl font-semibold leading-none tabular-nums ${f.accent ? "text-limetext" : ""}`}>
@@ -137,16 +131,11 @@ export function PanelPreview() {
                 </div>
 
                 <TrendCard labels={LABELS} received={RECEIVED} sent={SENT} />
-                <div className="grid gap-5 md:grid-cols-2">
-                  <RhythmCard byHour={BY_HOUR} byWeekday={BY_WEEKDAY} />
-                  <SplitCard bot={1284} owner={97} />
-                </div>
-                <BotBars rows={BOTS} />
               </div>
             </div>
           </div>
         </div>
-        <figcaption className="text-xs text-muted">Así se ve tu panel. Los datos de esta vista son de ejemplo.</figcaption>
+        <figcaption className="text-xs text-muted">Vista de tu panel, con datos de ejemplo.</figcaption>
       </figure>
     </section>
   );
