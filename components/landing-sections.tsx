@@ -1,5 +1,6 @@
 import { DemoButton } from "./demo-button";
 import { Icon, PdfIllustration } from "./icons";
+import { Robot } from "./robot";
 import { Tag, btnPrimary } from "./ui";
 
 export const sectionTitle = "text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl";
@@ -251,18 +252,12 @@ export function Businesses() {
   );
 }
 
-// The bot from the hero, standing still.
+// The hero's bot, standing still.
 export function BotMascot({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 150 130" className={className} aria-hidden>
-      <path d="M75 36V12" fill="none" strokeWidth="7" strokeLinecap="round" className="stroke-ink" />
-      <circle cx="75" cy="10" r="10" className="fill-ink" />
-      <rect x="0" y="56" width="16" height="36" rx="8" className="fill-ink" />
-      <rect x="134" y="56" width="16" height="36" rx="8" className="fill-ink" />
-      <rect x="15" y="36" width="120" height="92" rx="28" className="fill-ink" />
-      <circle cx="51" cy="76" r="11" className="fill-lime" />
-      <circle cx="99" cy="76" r="11" className="fill-lime" />
-      <path d="M61 102q14 12 28 0" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-lime" />
+    <svg viewBox="70 0 360 480" className={className} aria-hidden>
+      <Robot />
+      <circle cx="396" cy="280" r="23" className="fill-ink" />
     </svg>
   );
 }

@@ -189,7 +189,7 @@ export default function Home() {
               <p className="text-sm text-ink/75">Empezar es gratis con el modelo de IA incluido.</p>
             </div>
             </div>
-            <BotMascot className="hidden w-56 shrink-0 lg:block" />
+            <BotMascot className="hidden h-72 shrink-0 lg:block" />
           </div>
         </section>
       </main>

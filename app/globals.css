@@ -198,6 +198,11 @@ h3 {
 
 .hi-bot { animation-name: hi-bot; }
 .hi-antenna { animation-name: hi-antenna; }
+.hi svg .hi-wave {
+  animation-name: hi-wave;
+  transform-box: view-box;
+  transform-origin: 176px 226px;
+}
 .hi svg .hi-eye { animation: hi-blink 3.7s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 
 /* Each reply lands at 33%, 46% and 59%: the bot hops and its antenna lights up just before. */
@@ -208,6 +213,12 @@ h3 {
 @keyframes hi-antenna {
   0%, 29%, 37%, 42%, 50%, 55%, 63%, 100% { transform: scale(1); }
   33%, 46%, 59% { transform: scale(1.5); }
+}
+@keyframes hi-wave {
+  0%, 29%, 37%, 42%, 50%, 55%, 63%, 100% { transform: rotate(0deg); }
+  31%, 44%, 57% { transform: rotate(16deg); }
+  33%, 46%, 59% { transform: rotate(-14deg); }
+  35%, 48%, 61% { transform: rotate(12deg); }
 }
 @keyframes hi-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
 @keyframes hi-ask1 { 0%, 5% { opacity: 0; transform: translateY(14px) scale(0.85); } 9%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
