@@ -66,6 +66,11 @@ export default function Privacidad() {
         acceso de inmediato. Si eliminas un bot, se borran sus conversaciones y documentos. Puedes pedir la
         eliminación total de tus datos en cualquier momento; ver <a href="/eliminar-datos">Eliminar datos</a>.
       </p>
+      <p>
+        Las cuentas de prueba pierden el acceso a las 48 horas y se eliminan con sus datos en el siguiente proceso
+        diario de limpieza. Para evitar pruebas repetidas conservamos hasta 90 días un valor cifrado de una sola vía
+        derivado del correo y de la dirección IP, que no permite recuperarlos.
+      </p>
 
       <h2>Seguridad</h2>
       <p>

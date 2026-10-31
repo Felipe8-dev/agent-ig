@@ -152,7 +152,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
 
           {demo ? (
             <p className="text-sm text-muted">
-              Es una cuenta de prueba: solo puedes verla, no editarla ni desconectarla. Al crear tu cuenta conectas la tuya en un minuto.
+              Es la cuenta asignada a tu prueba: solo puedes verla, no editarla ni desconectarla, y no puedes conectar otra. Al quedarte con tu cuenta conectas la tuya en un minuto.
             </p>
           ) : (
             <a

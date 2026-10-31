@@ -37,6 +37,12 @@ y pon la URL del túnel en `NEXT_PUBLIC_APP_URL` y en la configuración de Meta.
 ### 5. Deploy en Vercel
 Importa el repo en vercel.com, copia las variables de `.env.local` (con `NEXT_PUBLIC_APP_URL` = tu dominio de Vercel) y actualiza las URLs en Meta y Supabase.
 
+### 6. Prueba gratis (`/prueba`)
+1. Ejecuta `supabase/migrations/0007_demo_claims.sql` en **SQL Editor**.
+2. Pon en `DEMO_IG_ACCOUNT_ID` el id de la cuenta de Instagram de demostración (tabla `ig_accounts`).
+3. Define `CRON_SECRET` en Vercel: el cron diario `/api/cron/clean-demo` borra las pruebas vencidas.
+4. Configura un SMTP propio en **Authentication → Emails**: el correo por defecto de Supabase permite muy pocos envíos por hora.
+
 ## Antes de abrirlo al público
 - **App Review de Meta**: solicita `instagram_business_basic` e `instagram_business_manage_messages`, completa la verificación de negocio y publica una política de privacidad.
 - **Vercel Hobby** es solo para uso no comercial; al cobrar, pasa a Pro.

@@ -157,12 +157,6 @@ function AuthForm() {
         ))}
       </div>
 
-      {params.get("demo") === "error" && status.kind === "idle" && (
-        <p className="rounded-xl border border-red-900/60 bg-red-950/40 px-3.5 py-2.5 text-sm text-red-300">
-          No se pudo abrir el demo ahora. Intenta de nuevo en unos minutos.
-        </p>
-      )}
-
       {linkFailed && status.kind === "idle" && (
         <p className="rounded-xl border border-red-900/60 bg-red-950/40 px-3.5 py-2.5 text-sm text-red-300">
           El enlace no es válido o ya venció. Pide uno nuevo y usa el último correo que te llegue.
@@ -245,7 +239,7 @@ function AuthForm() {
           <span className="h-px flex-1 bg-line" /> o <span className="h-px flex-1 bg-line" />
         </div>
         <DemoButton className={`${btnSecondary} w-full`} />
-        <p className="text-center text-xs text-zinc-500">Sin correo ni contraseña. Dura 24 horas.</p>
+        <p className="text-center text-xs text-zinc-500">¿Solo quieres conocer el producto? Es una cuenta temporal, aparte de esta.</p>
       </div>
     </div>
   );

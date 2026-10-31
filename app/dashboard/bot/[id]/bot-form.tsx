@@ -466,9 +466,9 @@ export function BotForm({
               <p className="flex items-start gap-3 rounded-xl bg-panel p-4 text-sm text-muted ring-1 ring-line">
                 <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
                 <span>
-                  En el demo tu bot se prueba en el celular. Para que responda DMs reales,{" "}
-                  <Link href="/login?modo=registro" className="font-medium text-limetext hover:underline">
-                    crea tu cuenta
+                  En la prueba tu bot se prueba en el celular. Para que responda DMs reales,{" "}
+                  <Link href="/dashboard/cuenta" className="font-medium text-limetext hover:underline">
+                    quédate con tu cuenta
                   </Link>{" "}
                   y conecta tu Instagram.
                 </span>

@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   if (demo) {
     const used = Number(user.app_metadata?.demo_messages ?? 0);
     if (used >= DEMO_MAX_TEST_MESSAGES) {
-      return Response.json({ error: "Llegaste al límite de mensajes del demo. Crea tu cuenta para seguir." }, { status: 429 });
+      return Response.json({ error: "Llegaste al límite de mensajes de la prueba. Crea tu cuenta para seguir." }, { status: 429 });
     }
     await createAdminClient().auth.admin.updateUserById(user.id, {
       app_metadata: { ...user.app_metadata, demo_messages: used + 1 },

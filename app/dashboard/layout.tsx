@@ -5,9 +5,9 @@ import { ContentShell } from "@/components/nav-pending";
 import { SubmitButton } from "@/components/submit-button";
 import { Logo } from "@/components/ui";
 import { TimeZoneCookie } from "@/components/timezone-cookie";
-import { isDemoUser } from "@/lib/demo";
+import { demoHoursLeft, isDemoUser } from "@/lib/demo";
 import { requireUser } from "@/lib/supabase/server";
-import { signOut } from "./actions";
+import { convertDemo, signOut } from "./actions";
 import { SidebarNav } from "./sidebar-nav";
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
@@ -105,17 +105,21 @@ async function BotStatus() {
   );
 }
 
-// Plain line, not a banner: the demo is the product, this only says what is different about it.
+// Always in view, so nobody builds something here thinking it will stay.
 async function DemoNotice() {
   const { user } = await requireUser();
   if (!isDemoUser(user)) return null;
+  const hours = demoHoursLeft(user);
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2.5 text-sm text-muted lg:px-8">
-      <span>Estás en el demo: pruebas tu bot sin conectar nada. Se borra en 24 horas.</span>
-      <Link href="/login?modo=registro" className="font-medium text-limetext hover:underline">
-        Crear mi cuenta
-      </Link>
-    </p>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-raised px-4 py-2.5 text-sm lg:px-8">
+      <span className="rounded-md bg-lime px-2 py-0.5 text-xs font-semibold text-ink">Cuenta de prueba</span>
+      <span className="text-muted">
+        {hours > 1 ? `Se elimina con todos sus datos en ${hours} horas.` : "Se elimina con todos sus datos muy pronto."}
+      </span>
+      <form action={convertDemo}>
+        <SubmitButton className="font-medium text-limetext hover:underline">Quedarme con mi cuenta</SubmitButton>
+      </form>
+    </div>
   );
 }
 

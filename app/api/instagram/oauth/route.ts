@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { encrypt } from "@/lib/crypto";
+import { isDemoUser } from "@/lib/demo";
 import { exchangeCode, getProfile, subscribeToMessages } from "@/lib/instagram";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(new URL("/login", request.url));
+  if (isDemoUser(user)) return NextResponse.redirect(new URL("/dashboard/cuenta", request.url));
 
   const code = params.get("code");
   if (!code || !expectedState || params.get("state") !== expectedState) return back(request, "error");

@@ -249,6 +249,28 @@ export async function setPassword(_prev: ActionState, formData: FormData): Promi
   return { ok: true };
 }
 
+// Turns a trial into a normal account on the same email: the bots stay, the mirror of the demo Instagram goes.
+export async function convertDemo() {
+  const { supabase, user } = await requireUser();
+  if (!isDemoUser(user)) redirect("/dashboard");
+  // Sessions from before the trial required an email have no address to keep.
+  if (user.is_anonymous) {
+    await supabase.auth.signOut();
+    redirect("/login?modo=registro");
+  }
+
+  const db = createAdminClient();
+  const { error: accountError } = await db.from("ig_accounts").delete().eq("user_id", user.id).eq("is_demo", true);
+  if (accountError) throw accountError;
+
+  // A null value removes the key from app_metadata.
+  const { error } = await db.auth.admin.updateUserById(user.id, { app_metadata: { demo_expires_at: null } });
+  if (error) throw error;
+
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/empezar");
+}
+
 export async function signOut() {
   const { supabase } = await requireUser();
   await supabase.auth.signOut();

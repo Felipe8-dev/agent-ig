@@ -1,4 +1,4 @@
-import { DEMO_TTL_MS } from "@/lib/demo";
+import { DEMO_CLAIM_RETENTION_DAYS, DEMO_TTL_MS, demoExpiry } from "@/lib/demo";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 300;
@@ -18,7 +18,12 @@ export async function GET(request: Request) {
   for (let page = 1; ; page++) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 200 });
     if (error) throw error;
-    const expired = data.users.filter((u) => u.is_anonymous && new Date(u.created_at).getTime() < cutoff);
+    const expired = data.users.filter((u) => {
+      const old = new Date(u.created_at).getTime() < cutoff;
+      const expiry = demoExpiry(u);
+      const neverConfirmed = !u.email_confirmed_at && u.user_metadata?.signup_flow === "demo";
+      return (expiry && expiry.getTime() <= Date.now()) || (old && (u.is_anonymous || neverConfirmed));
+    });
 
     for (const u of expired) {
       const { data: docs } = await db.from("documents").select("storage_path, bots!inner(user_id)").eq("bots.user_id", u.id);
@@ -29,6 +34,11 @@ export async function GET(request: Request) {
     }
     if (data.users.length < 200) break;
   }
+
+  await db
+    .from("demo_claims")
+    .delete()
+    .lt("requested_at", new Date(Date.now() - DEMO_CLAIM_RETENTION_DAYS * 86_400_000).toISOString());
 
   console.log("[cron] clean-demo", { deleted });
   return Response.json({ deleted });

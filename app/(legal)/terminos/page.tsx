@@ -21,6 +21,14 @@ export default function Terminos() {
         <li>Eres responsable de mantener segura tu contraseña y de la actividad que ocurra en tu cuenta.</li>
       </ul>
 
+      <h2>Prueba gratis</h2>
+      <p>
+        La prueba gratis es una cuenta temporal para conocer el producto. A las 48 horas pierdes el acceso y la cuenta
+        se elimina con todo su contenido, salvo que antes te quedes con ella como cuenta normal. Usa una cuenta de
+        Instagram de demostración que solo se puede ver, no permite conectar ni desconectar cuentas, el bot se prueba
+        dentro del panel y tiene límites de uso. Cada correo puede usarla una vez cada 30 días.
+      </p>
+
       <h2>Uso permitido</h2>
       <ul>
         <li>

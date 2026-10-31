@@ -2,6 +2,7 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { useEffect } from "react";
+import { claimTrial } from "@/app/prueba/actions";
 
 // Handles both magic links (session in the URL hash, works in any browser)
 // and OAuth providers (PKCE ?code=, completed in the browser that started it).
@@ -24,7 +25,12 @@ export default function AuthCallback() {
           : code
             ? await supabase.auth.exchangeCodeForSession(code)
             : { error: new Error("missing credentials") };
-      window.location.replace(error ? "/login?error=link" : "/dashboard");
+      if (error) return window.location.replace("/login?error=link");
+      const startedTrial = await claimTrial().catch((err) => {
+        console.error("[auth] trial claim failed", err);
+        return false;
+      });
+      window.location.replace(startedTrial ? "/dashboard/bot/nuevo" : "/dashboard");
     };
     finish();
   }, []);

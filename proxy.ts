@@ -26,10 +26,18 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+
+  // A trial ends exactly on time even though its data is deleted later by a daily cron.
+  const demoExpiresAt = user?.app_metadata?.demo_expires_at;
+  if (typeof demoExpiresAt === "string" && Date.parse(demoExpiresAt) <= Date.now()) {
+    await supabase.auth.signOut({ scope: "local" });
+    return withCookies(NextResponse.redirect(new URL("/prueba?vencida=1", request.url)), response);
+  }
+
   if (!user && path.startsWith("/dashboard")) {
     return withCookies(NextResponse.redirect(new URL("/login", request.url)), response);
   }
-  if (user && !user.is_anonymous && path === "/login") {
+  if (user && !user.is_anonymous && (path === "/login" || path === "/prueba")) {
     return withCookies(NextResponse.redirect(new URL("/dashboard", request.url)), response);
   }
   return response;
@@ -42,5 +50,5 @@ function withCookies(redirect: NextResponse, from: NextResponse) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login"],
+  matcher: ["/dashboard/:path*", "/login", "/prueba", "/api/chat/:path*", "/api/instagram/connect", "/api/instagram/oauth"],
 };

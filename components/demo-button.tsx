@@ -1,11 +1,10 @@
-import { startDemo } from "@/app/demo/actions";
-import { SubmitButton } from "./submit-button";
+import Link from "next/link";
 
-// Starts the free demo with one click: no email, no password.
+// The free trial has its own page, so nobody mistakes it for signing up or logging in.
 export function DemoButton({ className }: { className: string }) {
   return (
-    <form action={startDemo}>
-      <SubmitButton className={className}>Probar demo gratis</SubmitButton>
-    </form>
+    <Link href="/prueba" className={className}>
+      Probar gratis 48 horas
+    </Link>
   );
 }

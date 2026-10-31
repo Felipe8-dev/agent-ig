@@ -95,7 +95,7 @@ export default function Home() {
                   Crear mi bot gratis
                 </Link>
               </div>
-              <p className="text-sm text-zinc-500">Sin tarjeta ni registro para el demo · Listo en 5 minutos</p>
+              <p className="text-sm text-zinc-500">La prueba es una cuenta temporal: solo necesitas confirmar tu correo.</p>
             </div>
 
             <div className={`${card} mx-auto w-full max-w-md overflow-hidden shadow-2xl shadow-lime/5`}>
@@ -150,7 +150,7 @@ export default function Home() {
               <div className="flex flex-col gap-1">
                 <h3 className="text-xl font-semibold">Míralo funcionando en 2 minutos.</h3>
                 <p className="text-sm text-ink/70">
-                  Crea un bot de prueba y chatea con él. Sin correo, sin contraseña y sin conectar nada.
+                  Crea un bot de prueba y chatea con él. Solo confirmas tu correo, sin contraseña y sin conectar nada.
                 </p>
               </div>
               <DemoButton className="shrink-0 rounded-xl bg-ink px-6 py-3 text-base font-semibold text-limetext transition hover:bg-zinc-800 disabled:opacity-60" />
