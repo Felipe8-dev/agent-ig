@@ -129,7 +129,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
                       </a>
                     ) : (
                       <span className="flex items-center gap-1.5 text-xs text-muted">
-                        <span className="size-1.5 rounded-full bg-lime" /> {a.is_demo ? "Conectada y funcionando" : `Conectada el ${new Date(a.created_at).toLocaleDateString("es")}`}
+                        <span className="size-1.5 rounded-full bg-lime" /> {a.is_demo ? "Solo para ver" : `Conectada el ${new Date(a.created_at).toLocaleDateString("es")}`}
                       </span>
                     )}
                   </div>
@@ -152,7 +152,7 @@ export default async function AccountPage(props: PageProps<"/dashboard/cuenta">)
 
           {demo ? (
             <p className="text-sm text-muted">
-              Es la cuenta asignada a tu prueba: solo puedes verla, no editarla ni desconectarla, y no puedes conectar otra.{" "}
+              Es la cuenta asignada a tu prueba: solo puedes verla, no editarla ni desconectarla, y no puedes conectar otra. Tus bots no responden por ella: si le escribes desde Instagram te contestará otro bot, así que pruébalos en el celular del panel.{" "}
               <Link href="/dashboard/quedarme" className="font-medium text-limetext hover:underline">
                 Crea tu cuenta definitiva
               </Link>{" "}

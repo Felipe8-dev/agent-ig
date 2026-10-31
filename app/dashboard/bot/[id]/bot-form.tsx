@@ -466,7 +466,9 @@ export function BotForm({
               <p className="flex items-start gap-3 rounded-xl bg-panel p-4 text-sm text-muted ring-1 ring-line">
                 <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
                 <span>
-                  En la prueba tu bot se prueba en el celular. Para que responda DMs reales,{" "}
+                  <strong className="font-medium text-white">Este bot no responde por Instagram.</strong> Si le escribes
+                  a @{demoAccount?.username} desde Instagram, te contestará otro bot, no este. Pruébalo aquí en el
+                  celular. Para que responda DMs reales,{" "}
                   <Link href="/dashboard/quedarme" className="font-medium text-limetext hover:underline">
                     crea tu cuenta definitiva
                   </Link>{" "}

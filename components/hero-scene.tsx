@@ -29,7 +29,7 @@ export function HeroScene() {
     <div ref={ref} className="hs relative mx-auto w-full max-w-xl" data-paused={paused || offscreen ? "" : undefined}>
       <svg
         viewBox="0 0 520 590"
-        className="w-full font-sans"
+        className="w-full overflow-visible font-sans"
         role="img"
         aria-label="Animación: conectas tu Instagram, le escribes al bot los precios de tu negocio y lo activas. Cuando un cliente pregunta por DM cuánto cuesta la torta de chocolate, el bot responde con el precio que le enseñaste, $65.000."
       >
@@ -40,8 +40,8 @@ export function HeroScene() {
             <stop offset=".6" stopColor="#d62976" />
             <stop offset="1" stopColor="#4f5bd5" />
           </linearGradient>
-          <filter id="hs-shadow" x="-20%" y="-10%" width="140%" height="130%">
-            <feDropShadow dx="-6" dy="14" stdDeviation="16" floodColor="#000" floodOpacity=".55" />
+          <filter id="hs-shadow" x="-40%" y="-20%" width="180%" height="150%">
+            <feDropShadow dx="-6" dy="14" stdDeviation="16" floodColor="#000" floodOpacity=".35" />
           </filter>
         </defs>
 
@@ -49,12 +49,12 @@ export function HeroScene() {
         <g fontSize="15" fontWeight="600">
           {STEPS.map((s) => (
             <g key={s.label}>
-              <rect x={s.x} y="0" width={s.w} height="34" rx="17" className="fill-raised" />
-              <rect x={s.x} y="0" width={s.w} height="34" rx="17" className={`fill-lime ${s.cls}`} />
-              <text x={s.x + s.w / 2} y="22" textAnchor="middle" className="fill-muted">
+              <rect x={s.x} y="0" width={s.w} height="34" rx="17" className="fill-ink" opacity=".1" />
+              <rect x={s.x} y="0" width={s.w} height="34" rx="17" className={`fill-ink ${s.cls}`} />
+              <text x={s.x + s.w / 2} y="22" textAnchor="middle" className="fill-ink">
                 {s.label}
               </text>
-              <text x={s.x + s.w / 2} y="22" textAnchor="middle" className={`fill-onlime ${s.cls}`}>
+              <text x={s.x + s.w / 2} y="22" textAnchor="middle" className={`fill-lime ${s.cls}`}>
                 {s.label}
               </text>
             </g>
@@ -168,7 +168,7 @@ export function HeroScene() {
         type="button"
         onClick={() => setPaused((p) => !p)}
         aria-label={paused ? "Reanudar animación" : "Pausar animación"}
-        className="absolute bottom-0 left-0 grid size-9 place-items-center rounded-full bg-raised text-muted transition hover:text-white motion-reduce:hidden"
+        className="absolute bottom-0 left-0 grid size-9 place-items-center rounded-full bg-ink text-lime transition hover:bg-zinc-800 motion-reduce:hidden"
       >
         <Icon name={paused ? "play" : "pause"} className="size-4" />
       </button>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
 import { HeroScene } from "@/components/hero-scene";
-import { Logo, btnPrimary, btnSecondary, card } from "@/components/ui";
+import { Logo, btnPrimary, card } from "@/components/ui";
 
 const steps = [
   {
@@ -69,24 +69,32 @@ export default function Home() {
       </header>
 
       <main className="flex flex-1 flex-col">
-        <section className="overflow-hidden">
+        {/* Everything here sits on the lime, so text and focus rings switch to ink. */}
+        <section className="overflow-hidden bg-lime text-ink [&_:focus-visible]:outline-ink">
           <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-14 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:py-20">
             <div className="flex flex-col gap-7">
-              <h1 className="text-balance text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">
-                Tu Instagram responde <span className="text-limetext">solo</span>, las 24 horas.
+              <h1 className="text-balance text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl">
+                Tu Instagram responde{" "}
+                <span className="whitespace-nowrap">
+                  <span className="inline-block rounded-xl bg-ink px-3 pb-1 text-lime">solo</span>,
+                </span>{" "}
+                las 24 horas.
               </h1>
-              <p className="max-w-xl text-lg leading-relaxed text-muted">
+              <p className="max-w-xl text-lg leading-relaxed text-ink/80">
                 Crea un asistente con IA que conoce tu negocio y contesta los mensajes directos de tus clientes:
                 precios, horarios, envíos y pedidos, sin que tengas que estar pegado al celular.
               </p>
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap gap-3">
-                  <DemoButton className={`${btnPrimary} px-6 py-3 text-base`} />
-                  <Link href="/login?modo=registro" className={`${btnSecondary} px-6 py-3 text-base`}>
+                  <DemoButton className="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-base font-semibold text-lime transition hover:bg-zinc-800" />
+                  <Link
+                    href="/login?modo=registro"
+                    className="inline-flex items-center justify-center rounded-xl border-2 border-ink px-6 py-3 text-base font-semibold text-ink transition hover:bg-ink/10"
+                  >
                     Crear mi bot gratis
                   </Link>
                 </div>
-                <p className="text-sm text-zinc-500">La prueba es una cuenta temporal: solo necesitas confirmar tu correo.</p>
+                <p className="text-sm text-ink/75">La prueba es una cuenta temporal: solo necesitas confirmar tu correo.</p>
               </div>
             </div>
 

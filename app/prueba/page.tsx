@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Prueba gratis · AgentIG" };
 const included = [
   "Todos los módulos del panel: bots, conversaciones, contactos y etiquetas",
   "Crea y configura tus bots como quieras, y chatea con ellos en el celular de prueba",
-  "Una cuenta de Instagram de prueba ya conectada, para que veas cómo queda todo",
+  "Una cuenta de Instagram de prueba para que veas cómo queda todo; tus bots se prueban en el panel, no responden por ella",
 ];
 
 const differences = [
