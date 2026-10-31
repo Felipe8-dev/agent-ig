@@ -1,28 +1,13 @@
 import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
 import { HeroInstagram } from "@/components/hero-instagram";
-import { HeroScene } from "@/components/hero-scene";
+import { BotWalkthrough } from "@/components/bot-walkthrough";
 import { NavSurface } from "@/components/nav-surface";
 import { BotMascot, Businesses, LogoCarousel, Features, Problem, SoftCta, sectionTitle } from "@/components/landing-sections";
 import { PanelPreview } from "@/components/panel-preview";
 import { Particles } from "@/components/particles";
 import { TaglineReveal } from "@/components/tagline-reveal";
 import { Logo, btnPrimary, card } from "@/components/ui";
-
-const steps = [
-  {
-    title: "Conecta tu Instagram",
-    body: "Inicia sesión con tu cuenta de Empresa y autoriza los mensajes. Toma menos de un minuto.",
-  },
-  {
-    title: "Cuéntale de tu negocio",
-    body: "Escribe qué vendes, precios, horarios y reglas, o sube tu catálogo en PDF. Te damos ejemplos.",
-  },
-  {
-    title: "Pruébalo y actívalo",
-    body: "Chatea con tu bot antes de encenderlo. Cuando te guste, responde tus DMs solo.",
-  },
-];
 
 const faqs = [
   {
@@ -125,26 +110,11 @@ export default function Home() {
 
         <section id="como-funciona" className="scroll-mt-16 border-t border-line">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-20 lg:py-28">
-            <h2 className={`${sectionTitle} max-w-3xl`}>De cero a respondiendo DMs en tres pasos.</h2>
-            <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
-              <ol className="flex flex-col gap-8">
-                {steps.map((s, i) => (
-                  <li key={s.title} className="flex gap-4">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-lime font-mono text-sm font-bold text-ink">
-                      {i + 1}
-                    </span>
-                    <div className="flex flex-col gap-1">
-                      <h3 className="text-lg font-semibold">{s.title}</h3>
-                      <p className="text-sm leading-relaxed text-muted">{s.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              {/* The scene is drawn for a lime surface. */}
-              <div className="rounded-3xl bg-lime p-5 sm:p-8">
-                <HeroScene />
-              </div>
+            <div className="flex max-w-3xl flex-col gap-4">
+              <h2 className={sectionTitle}>De cero a respondiendo DMs, paso a paso.</h2>
+              <p className="text-lg leading-relaxed text-muted">Así se crea un bot en tu panel, botón por botón. Toca un paso para verlo.</p>
             </div>
+            <BotWalkthrough />
             <SoftCta />
           </div>
         </section>
