@@ -136,18 +136,35 @@ h3 {
   }
 }
 
-/* The landing's menu: matte frosted glass, edge to edge. No shine; dark enough that white text holds over any section. */
+/* The landing's menu: matte frosted glass, edge to edge. Dark over the dark sections; over the lime hero it takes the
+   hero's colour and swaps the tokens, so the logo, links and button invert without knowing about it. */
 .nav-matte {
-  background: rgb(10 10 10 / 0.74);
+  color: #f2f2f2;
+  background: rgb(10 10 10 / 0.8);
   -webkit-backdrop-filter: blur(24px) saturate(120%);
   backdrop-filter: blur(24px) saturate(120%);
   border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  transition: background-color 200ms ease-out, border-color 200ms ease-out;
+}
+.nav-matte[data-on-hero] {
+  --color-lime: #0a0a0a;
+  --color-lime-dim: #262626;
+  --color-ink: #c8f03a;
+  --color-limetext: #0a0a0a;
+  --color-onlime: #c8f03a;
+  --color-white: #0a0a0a;
+  color: #0a0a0a;
+  background: rgb(200 240 58 / 0.82);
+  border-bottom-color: rgb(10 10 10 / 0.1);
 }
 @media (prefers-reduced-transparency: reduce) {
   .nav-matte {
-    background: var(--color-ink);
+    background: #0a0a0a;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  .nav-matte[data-on-hero] {
+    background: #c8f03a;
   }
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
 import { HeroScene } from "@/components/hero-scene";
+import { NavSurface } from "@/components/nav-surface";
 import { Logo, btnPrimary, card } from "@/components/ui";
 
 const steps = [
@@ -51,7 +52,7 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       {/* No height of its own: the bar floats over the page, so the hero's lime runs behind it. */}
       <header className="sticky top-0 z-20 h-0">
-        <div className="nav-matte">
+        <NavSurface heroId="inicio">
         <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
           <Logo />
           <div className="hidden items-center gap-7 text-sm font-medium text-white md:flex">
@@ -68,12 +69,12 @@ export default function Home() {
             </Link>
           </div>
         </nav>
-        </div>
+        </NavSurface>
       </header>
 
       <main className="flex flex-1 flex-col">
         {/* Everything here sits on the lime, so text and focus rings switch to ink. */}
-        <section className="overflow-hidden bg-lime text-ink [&_:focus-visible]:outline-ink">
+        <section id="inicio" className="overflow-hidden bg-lime text-ink [&_:focus-visible]:outline-ink">
           <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-14 pt-24 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pb-20 lg:pt-28">
             <div className="flex flex-col gap-7">
               <h1 className="text-balance text-5xl font-bold leading-[1.02] tracking-tight sm:text-7xl">
